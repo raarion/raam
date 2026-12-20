@@ -1,8 +1,8 @@
 """Dashboard kartu penyimpanan (RAAM.md §7.1, KONTRAK-DESAIN §6).
 
 Anti-monotoni: kartu Local dominan (span penuh baris pertama); kartu GitHub
-dan Drive menyusul di Fase 2/3 — kartu "+ Tambah penyimpanan" hanya ghost
-dengan state jujur, tanpa angka rekayasa (§8).
+aktif di Fase 2, Drive menyusul di Fase 3 — kartu "+ Tambah penyimpanan"
+hanya ghost dengan state jujur, tanpa angka rekayasa (§8).
 """
 
 from __future__ import annotations
@@ -85,11 +85,20 @@ class Dashboard(Gtk.ScrolledWindow):
         title.get_style_context().add_class("raam-card-title")
         box.pack_start(title, False, False, 0)
 
-        sub = Gtk.Label(label="~/", xalign=0.0)
+        if provider.id == "local":
+            sub_text = "~/"
+        elif provider.id == "github":
+            sub_text = "gh + git"
+        else:
+            sub_text = provider.label
+        sub = Gtk.Label(label=sub_text, xalign=0.0)
         sub.get_style_context().add_class("raam-card-sub")
         box.pack_start(sub, False, False, 0)
 
-        count_label = Gtk.Label(label="≈ menghitung berkas… (perkiraan)", xalign=0.0)
+        if provider.id == "local":
+            count_label = Gtk.Label(label="≈ menghitung berkas… (perkiraan)", xalign=0.0)
+        else:
+            count_label = Gtk.Label(label="repo dari akun gh aktif", xalign=0.0)
         count_label.get_style_context().add_class("raam-card-sub")
         box.pack_start(count_label, False, False, 0)
         self._file_counts[provider.id] = count_label
@@ -111,12 +120,12 @@ class Dashboard(Gtk.ScrolledWindow):
         box.get_style_context().add_class("raam-card")
         title = Gtk.Label(label="+ Tambah penyimpanan", xalign=0.0)
         title.get_style_context().add_class("raam-card-title")
-        sub = Gtk.Label(label="GitHub (Fase 2) · Google Drive (Fase 3)", xalign=0.0)
+        sub = Gtk.Label(label="Google Drive (Fase 3)", xalign=0.0)
         sub.get_style_context().add_class("raam-card-sub")
         box.pack_start(title, False, False, 0)
         box.pack_start(sub, False, False, 0)
         box.set_sensitive(True)
-        box.set_tooltip_text("Menyusul pada Fase 2 dan 3")
+        box.set_tooltip_text("Menyusul pada Fase 3")
         return box
 
     # -- interaksi ------------------------------------------------------------
