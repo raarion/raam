@@ -22,7 +22,9 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Topic :: Desktop Environment :: File Managers",
 ]
-dependencies = []
+dependencies = [
+  "keyring>=25.0",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -60,6 +62,7 @@ known-first-party = ["raam"]
 "raam/app.py" = ["E402"]
 "raam/window.py" = ["E402"]
 "raam/ui/*" = ["E402"]
+"raam/dialogs/*" = ["E402"]
 "raam/plugins/*" = ["E402"]
 "raam/resources/*" = ["E402"]
 "scripts/*" = ["E402"]

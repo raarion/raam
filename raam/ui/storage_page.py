@@ -74,17 +74,26 @@ class StoragePage(Gtk.Box):
 
     # -- navigasi --------------------------------------------------------------
     def navigate(self, path: str) -> None:
-        """Masuk folder; muat entri async, callback di main loop."""
+        """Masuk folder; muat entri + info git async, callback di main loop."""
         self.current_path = path
         runner = self._ctx.runner
 
-        def work() -> list:
-            return self.provider.list(path, show_hidden=self.show_hidden)
+        def work() -> tuple[list, str]:
+            entries = self.provider.list(path, show_hidden=self.show_hidden)
+            getter = getattr(self.provider, "status_extra", None)
+            extra = ""
+            if getter is not None:
+                try:
+                    extra = getter(path)
+                except Exception:  # noqa: BLE001 - status tidak boleh gagalkan navigasi
+                    extra = ""
+            return entries, extra
 
-        def sukses(entries: list) -> None:
+        def sukses(hasil: tuple[list, str]) -> None:
+            entries, extra = hasil
             self.file_view.set_entries(entries)
             self.path_bar.set_path(path)
-            self.status_bar.set_info(path, len(entries))
+            self.status_bar.set_info(path, len(entries), extra)
 
         def gagal(exc: Exception) -> None:
             self._on_error(exc)
