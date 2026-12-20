@@ -27,6 +27,15 @@ class DummyStorage(StorageProvider):
     def stat(self, path: str) -> FileEntry:
         return FileEntry(name="x", path=path)
 
+    def delete(self, path: str) -> None:
+        return None
+
+    def rename(self, src: str, dst: str) -> None:
+        return None
+
+    def mkdir(self, path: str) -> None:
+        return None
+
 
 class DummyPreview(PreviewProvider):
     def __init__(self, accepts: bool) -> None:
