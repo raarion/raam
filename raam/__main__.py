@@ -2,8 +2,6 @@
 
 import sys
 
-from raam import __version__
-
 
 def main() -> int:
     """Delegasi ke raam.app.main (Gtk.Application + shortcut §7.4)."""
