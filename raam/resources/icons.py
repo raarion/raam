@@ -12,6 +12,7 @@ _pixbuf_cache: dict[tuple[str, int], object] = {}
 
 ICON_MAP = {
     "local": "local.svg",
+    "github": "raam-github.svg",
 }
 
 
