@@ -39,6 +39,18 @@ class StorageProvider(ABC):
     def stat(self, path: str) -> FileEntry:
         """Metadata satu entri."""
 
+    @abstractmethod
+    def delete(self, path: str) -> None:
+        """Hapus (trash bila didukung). Provider remote: via draft queue (§6.5)."""
+
+    @abstractmethod
+    def rename(self, src: str, dst: str) -> None:
+        """Ganti nama/mindah entri di dalam provider."""
+
+    @abstractmethod
+    def mkdir(self, path: str) -> None:
+        """Buat folder baru."""
+
     def capabilities(self) -> set[str]:
         """Himpunan kemampuan, mis. {'read','write','delete','rename','mkdir'}."""
         return {"read"}
