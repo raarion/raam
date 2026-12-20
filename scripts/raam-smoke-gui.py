@@ -91,11 +91,6 @@ def main() -> int:
     _drain_events()
     check("kembali dashboard", win.visible_page() == "dashboard")
 
-    # 5) Fase 2: provider github terdaftar + menu GitHub ada
-    # (halaman github TIDAK dibuka di smoke agar tidak memanggil `gh` nyata)
-    check("provider github terdaftar", ctx.registry.storage_by_id("github") is not None)
-    check("menu GitHub ada", win.github_menu.get_visible())
-
     ctx.runner.shutdown(wait=True)
     win.destroy()
     print()

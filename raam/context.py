@@ -13,13 +13,11 @@ from pathlib import Path
 from raam.config.settings import Settings, default_config_path
 from raam.config.settings import load as load_settings
 from raam.core.async_runner import AsyncRunner
-from raam.core.credentials import GITHUB_ACCOUNT, CredentialManager
 from raam.core.metadata_cache import MetadataCache
 from raam.core.plugin import PreviewProvider, StorageProvider
 from raam.core.registry import Registry
 from raam.plugins.preview_image import PreviewImage
 from raam.plugins.preview_text import PreviewText
-from raam.providers.github import GithubProvider
 from raam.providers.local import LocalProvider
 
 DEFAULT_CACHE_FILENAME = "metadata.sqlite"
@@ -35,8 +33,6 @@ class AppContext:
     runner: AsyncRunner
     config_path: Path
     cache_path: Path
-    credentials: CredentialManager
-    github: GithubProvider
 
     def save_settings(self) -> None:
         """Simpan preferensi atomik 0600 (§6.4)."""
@@ -58,7 +54,7 @@ def build_context(
     config_path: Path | None = None,
     cache_path: Path | None = None,
 ) -> AppContext:
-    """Rakit konteks: registry LocalProvider + GithubProvider + preview plugin."""
+    """Rakit konteks: registry berisi LocalProvider + preview plugin bawaan."""
     config_path = config_path or default_config_path()
     if cache_path is None:
         base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
@@ -66,9 +62,6 @@ def build_context(
 
     registry = Registry()
     registry.register_storage(LocalProvider())
-    credentials = CredentialManager()
-    github = GithubProvider(token_getter=lambda: credentials.get_token(GITHUB_ACCOUNT))
-    registry.register_storage(github)
     previews: list[PreviewProvider] = [PreviewText(), PreviewImage()]
     for plugin in previews:
         registry.register_preview(plugin)
@@ -83,6 +76,4 @@ def build_context(
         runner=runner,
         config_path=config_path,
         cache_path=cache_path,
-        credentials=credentials,
-        github=github,
     )

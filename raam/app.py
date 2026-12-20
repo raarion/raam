@@ -46,7 +46,6 @@ class RaamApplication(Gtk.Application):
         self.add_window(self.window)
         self.window.show_all()
         self.window.refresh_dashboard_counts()
-        self.window.check_tools_async()  # deteksi git/gh versi minimal (Fase 2)
 
     def _install_accels(self) -> None:
         accels: dict[str, list[str]] = {
