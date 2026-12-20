@@ -1,0 +1,57 @@
+# ============================================================
+# Kredensial & rahasia - WAJIB di-ignore (RAAM.md kontrak 11.2.a):
+# DILARANG keras token/kredensial ikut ter-commit.
+# ============================================================
+.netrc
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+token.txt
+rclone.conf
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+.venv/
+venv/
+env/
+
+# ============================================================
+# Cache tooling
+# ============================================================
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ============================================================
+# Runtime RAAM - jangan pernah commit
+# (MetadataCache & DraftQueue: sqlite)
+# ============================================================
+*.sqlite
+*.sqlite3
+*.db
+
+# ============================================================
+# Editor & OS
+# ============================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
