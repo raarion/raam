@@ -54,6 +54,16 @@ select = ["E", "F", "W", "I", "UP", "B"]
 [tool.ruff.lint.isort]
 known-first-party = ["raam"]
 
+# Pola PyGObject menuntut gi.require_version() sebelum `from gi.repository import ...`
+# -> import tak berada persis di puncak file. Kecualikan E402 hanya untuk modul GUI.
+[tool.ruff.lint.per-file-ignores]
+"raam/app.py" = ["E402"]
+"raam/window.py" = ["E402"]
+"raam/ui/*" = ["E402"]
+"raam/plugins/*" = ["E402"]
+"raam/resources/*" = ["E402"]
+"scripts/*" = ["E402"]
+
 [tool.black]
 line-length = 100
 target-version = ["py310"]
