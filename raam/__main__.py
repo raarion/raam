@@ -1,15 +1,14 @@
-"""Entry point: ``python -m raam``.
+"""Entry point: ``python -m raam`` — jalankan aplikasi GUI RAAM."""
 
-Stub kerangka (Fase 0): GUI GTK dengan Gtk.Application menyusul di fase berikutnya.
-"""
-
-from raam import __version__
+import sys
 
 
-def main() -> None:
-    """Titik masuk sementara sebelum Gtk.Application hadir."""
-    print(f"RAAM v{__version__} - modul GUI belum diimplementasikan (stub Fase 0).")
+def main() -> int:
+    """Delegasi ke raam.app.main (Gtk.Application + shortcut §7.4)."""
+    from raam.app import main as app_main
+
+    return app_main()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
