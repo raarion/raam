@@ -30,8 +30,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install proyek
-        run: pip install -e .
+      - name: Install proyek + dev deps
+        run: pip install -e '.[dev]'
       - name: mypy
         run: mypy
 
