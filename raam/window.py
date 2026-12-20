@@ -15,7 +15,17 @@ from gi.repository import Gio, GLib, Gtk
 
 from raam.context import AppContext
 from raam.core.errors import RaamError
+from raam.core.toolcheck import ToolInfo, check_tools
+from raam.dialogs.github_dialogs import (
+    BranchDialog,
+    CloneDialog,
+    CommitDialog,
+    CreateRepoDialog,
+    PRDialog,
+)
+from raam.dialogs.manage_token_dialog import ManageTokenDialog
 from raam.models.file_entry import FileEntry
+from raam.providers.github import GithubProvider
 from raam.providers.local import LocalProvider
 from raam.ui.dashboard import Dashboard
 from raam.ui.popover_menu import ContextMenuController
@@ -77,6 +87,12 @@ class MainWindow(Gtk.ApplicationWindow):
         menu_btn.set_popover(popover)
         header.pack_end(menu_btn)
 
+        self._btn_github = Gtk.MenuButton(label="GitHub")
+        self._btn_github.set_tooltip_text("Menu GitHub: token, repo, clone, commit, branch, PR")
+        self._github_popover = self._build_github_popover()
+        self._btn_github.set_popover(self._github_popover)
+        header.pack_end(self._btn_github)
+
         self.set_titlebar(header)
 
         self._stack = Gtk.Stack()
@@ -94,6 +110,44 @@ class MainWindow(Gtk.ApplicationWindow):
         self.show_all()
         self._btn_back.hide()
         self._stack.set_visible_child_name("dashboard")
+        self._tools_warning = ""
+
+    # -- menu GitHub -------------------------------------------------------------
+    def _build_github_popover(self) -> Gtk.Popover:
+        """Popover menu GitHub (§14 Fase 2): semua alur utama GitHub."""
+        popover = Gtk.Popover()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_margin_top(8)
+        box.set_margin_bottom(8)
+        box.set_margin_start(8)
+        box.set_margin_end(8)
+        item_list: list[tuple[str, str]] = [
+            ("github-token", "Kelola Token…"),
+            ("github-create-repo", "Buat Repo…"),
+            ("github-clone", "Clone Repo…"),
+            ("github-commit", "Commit & Push…"),
+            ("github-branch", "Branch…"),
+            ("github-pr", "Pull Request…"),
+        ]
+        for action_name, label in item_list:
+            btn = Gtk.Button(label=label)
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.set_halign(Gtk.Align.FILL)
+            btn.connect("clicked", self._github_menu_click, action_name)
+            box.pack_start(btn, False, False, 0)
+        popover.add(box)
+        popover.show_all()
+        return popover
+
+    def _github_menu_click(self, _btn: Gtk.Button, action_name: str) -> None:
+        self._github_popover.popdown()
+        action = self.lookup_action(action_name)
+        if action is not None:
+            action.activate(None)
+
+    def _github_provider(self) -> GithubProvider | None:
+        provider = self._ctx.registry.storage_by_id("github")
+        return provider if isinstance(provider, GithubProvider) else None
 
     # -- actions ---------------------------------------------------------------
     def _install_actions(self) -> None:
@@ -112,6 +166,12 @@ class MainWindow(Gtk.ApplicationWindow):
             "edit-selected",
             "save-editor",
             "close-tab",
+            "github-token",
+            "github-create-repo",
+            "github-clone",
+            "github-commit",
+            "github-branch",
+            "github-pr",
         ]
         for nama in daftar:
             action = Gio.SimpleAction.new(nama, None)
@@ -450,6 +510,90 @@ class MainWindow(Gtk.ApplicationWindow):
             self.close_editor()
         else:
             self.show_dashboard()
+
+    # -- aksi win.github-* (§14 Fase 2) ------------------------------------------
+    def _act_github_token(self) -> None:
+        dialog = ManageTokenDialog(self, self._ctx.credentials)
+        dialog.run()
+        dialog.destroy()
+
+    def _act_github_create_repo(self) -> None:
+        provider = self._github_provider()
+        if provider is None:
+            return
+        dialog = CreateRepoDialog(self, self._ctx, provider, self._show_error)
+        dialog.run()
+        dialog.destroy()
+
+    def _act_github_clone(self) -> None:
+        provider = self._github_provider()
+        if provider is None:
+            return
+        dialog = CloneDialog(self, self._ctx, provider, self._show_error)
+        dialog.run()
+        dialog.destroy()
+
+    def _act_github_commit(self) -> None:
+        provider = self._github_provider()
+        if provider is None:
+            return
+        dialog = CommitDialog(self, self._ctx, provider.git_client(), self._show_error)
+        dialog.run()
+        dialog.destroy()
+
+    def _act_github_branch(self) -> None:
+        provider = self._github_provider()
+        if provider is None:
+            return
+        dialog = BranchDialog(self, self._ctx, provider.git_client(), self._show_error)
+        dialog.run()
+        dialog.destroy()
+
+    def _act_github_pr(self) -> None:
+        provider = self._github_provider()
+        if provider is None:
+            return
+        dialog = PRDialog(self, self._ctx, provider, self._show_error)
+        dialog.run()
+        dialog.destroy()
+
+    def check_tools_async(self, on_done=None) -> None:  # type: ignore[no-untyped-def]
+        """Deteksi git/gh di thread latar (RENCANA §5: versi minimal).
+
+        Hasil disimpan: bila alat hilang/terlalu lama, tooltip tombol GitHub
+        memuat peringatan singkat; pesan penuh tampil saat menu dibuka.
+        """
+
+        def kerja() -> tuple[ToolInfo, ToolInfo]:
+            return check_tools()
+
+        def sukses(infos: tuple[ToolInfo, ToolInfo]) -> None:
+            git_info, gh_info = infos
+            self._tools_warning = ""
+            self._btn_github.set_tooltip_text(
+                f"git {git_info.version_text.split()[-1]} · "
+                f"gh {gh_info.version_text.split()[-1]} — menu GitHub"
+            )
+            if on_done is not None:
+                on_done()
+
+        def gagal(exc: Exception) -> None:
+            pesan = exc.message() if isinstance(exc, RaamError) else str(exc)
+            self._tools_warning = pesan
+            self._btn_github.set_tooltip_text(f"GitHub belum siap: {pesan}")
+            if on_done is not None:
+                on_done()
+
+        self._ctx.runner.submit(kerja, on_success=sukses, on_error=gagal)
+
+    def github_ready(self) -> bool:
+        """True bila deteksi git/gh lolos (dipakai smoke/test)."""
+        return self._tools_warning == ""
+
+    @property
+    def github_menu(self) -> Gtk.MenuButton:
+        """Tombol menu GitHub (aksesor publik untuk smoke/test)."""
+        return self._btn_github
 
     def _run_menu_action(self, action_name: str) -> None:
         action = self.lookup_action(action_name.replace("win.", ""))
