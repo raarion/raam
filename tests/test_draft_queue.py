@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from raam.core.draft_queue import (
+    KIND_DIR,
+    KIND_FILE,
     OP_UPLOAD,
     STATUS_DONE,
     STATUS_FAILED,
@@ -17,6 +19,7 @@ from raam.core.draft_queue import (
     STATUS_RUNNING,
     DraftOp,
     DraftQueue,
+    payload_kind,
 )
 
 
@@ -95,7 +98,7 @@ def test_cancel_menghapus_baris(queue: DraftQueue) -> None:
     assert queue.cancel(op_id) is False
 
 
-def test_cancel_all_hanya_status_aktif(queue: DraftQueue) -> None:
+def test_cancel_all_hanya_pending(queue: DraftQueue) -> None:
     id_pending = queue.enqueue("gdrive", OP_UPLOAD, dst_path="a")
     id_selesai = queue.enqueue("gdrive", OP_UPLOAD, dst_path="b")
     queue.mark(id_selesai, STATUS_DONE)
@@ -154,6 +157,14 @@ def test_resume_setelah_crash(tmp_path: Path) -> None:
 def test_recover_tanpa_running(queue: DraftQueue) -> None:
     queue.enqueue("gdrive", OP_UPLOAD, dst_path="a")
     assert queue.recover_running() == 0
+
+
+# -- payload kind -------------------------------------------------------------------
+def test_payload_kind_dir_dan_file() -> None:
+    assert payload_kind(KIND_DIR) == "dir"
+    assert payload_kind(KIND_FILE) == "file"
+    assert payload_kind(None) == "file"
+    assert payload_kind(b"isi editor") == "file"  # payload isi berkas, bukan JSON
 
 
 # -- DraftOp dataclass --------------------------------------------------------------

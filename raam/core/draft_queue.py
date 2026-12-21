@@ -37,8 +37,6 @@ STATUS_FAILED = "failed"
 KIND_DIR = b'{"kind":"dir"}'
 KIND_FILE = b'{"kind":"file"}'
 
-STATUS_AKTIF = (STATUS_PENDING, STATUS_RUNNING, STATUS_FAILED)
-
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS draft_ops (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -137,13 +135,12 @@ class DraftQueue:
             kursor = self._conn.execute("DELETE FROM draft_ops WHERE id=?", (op_id,))
         return kursor.rowcount > 0
 
-    def cancel_all(self, provider_id: str, statuses: tuple[str, ...] = STATUS_AKTIF) -> int:
-        """Batalkan semua entri satu provider (default: pending/running/failed)."""
-        placeholder = ",".join("?" for _ in statuses)
+    def cancel_all(self, provider_id: str) -> int:
+        """Batalkan semua entri pending satu provider; kembalikan jumlahnya."""
         with self._lock, self._conn:
             kursor = self._conn.execute(
-                f"DELETE FROM draft_ops WHERE provider_id=? AND status IN ({placeholder})",
-                (provider_id, *statuses),
+                "DELETE FROM draft_ops WHERE provider_id=? AND status=?",
+                (provider_id, STATUS_PENDING),
             )
         return kursor.rowcount
 
@@ -210,7 +207,7 @@ class DraftQueue:
     def list_ops(
         self,
         provider_id: str | None = None,
-        statuses: tuple[str, ...] | None = None,
+        status: str | None = None,
     ) -> list[DraftOp]:
         """Daftar entri (urut id); filter provider dan/atau status opsional."""
         query = (
@@ -222,10 +219,9 @@ class DraftQueue:
         if provider_id is not None:
             kondisi.append("provider_id=?")
             params.append(provider_id)
-        if statuses is not None:
-            placeholder = ",".join("?" for _ in statuses)
-            kondisi.append(f"status IN ({placeholder})")
-            params.extend(statuses)
+        if status is not None:
+            kondisi.append("status=?")
+            params.append(status)
         if kondisi:
             query += " WHERE " + " AND ".join(kondisi)
         query += " ORDER BY id"
@@ -235,27 +231,34 @@ class DraftQueue:
 
     def pending(self, provider_id: str | None = None) -> list[DraftOp]:
         """Entri berstatus 'pending' (urut id) — bahan eksekusi berurutan."""
-        return self.list_ops(provider_id, statuses=(STATUS_PENDING,))
+        return self.list_ops(provider_id, status=STATUS_PENDING)
 
     def count_pending(self, provider_id: str | None = None) -> int:
         """Jumlah entri pending (badge 'staged' UI, §9.3)."""
+        query = "SELECT COUNT(*) FROM draft_ops WHERE status=?"
+        params: list[object] = [STATUS_PENDING]
+        if provider_id is not None:
+            query += " AND provider_id=?"
+            params.append(provider_id)
         with self._lock:
-            row = self._conn.execute(
-                "SELECT COUNT(*) FROM draft_ops WHERE status=? "
-                + ("AND provider_id=?" if provider_id is not None else ""),
-                ((STATUS_PENDING, provider_id) if provider_id is not None else (STATUS_PENDING,)),
-            ).fetchone()
+            row = self._conn.execute(query, tuple(params)).fetchone()
         return int(row[0]) if row else 0
 
     def count_failed(self, provider_id: str | None = None) -> int:
         """Jumlah entri gagal (ditampilkan di dialog Sinkron)."""
+        query = "SELECT COUNT(*) FROM draft_ops WHERE status=?"
+        params: list[object] = [STATUS_FAILED]
+        if provider_id is not None:
+            query += " AND provider_id=?"
+            params.append(provider_id)
         with self._lock:
-            row = self._conn.execute(
-                "SELECT COUNT(*) FROM draft_ops WHERE status=? "
-                + ("AND provider_id=?" if provider_id is not None else ""),
-                ((STATUS_FAILED, provider_id) if provider_id is not None else (STATUS_FAILED,)),
-            ).fetchone()
+            row = self._conn.execute(query, tuple(params)).fetchone()
         return int(row[0]) if row else 0
+
+    def close(self) -> None:
+        """Tutup koneksi sqlite."""
+        with self._lock:
+            self._conn.close()
 
     # -- helper ---------------------------------------------------------------------
     @staticmethod
@@ -274,8 +277,3 @@ class DraftQueue:
             status=str(row[8] or STATUS_PENDING),
             error=row[9],
         )
-
-    def close(self) -> None:
-        """Tutup koneksi sqlite."""
-        with self._lock:
-            self._conn.close()

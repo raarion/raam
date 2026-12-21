@@ -90,6 +90,15 @@ class StagingCache:
             fh.write(data)
         return path
 
+    def save_to(self, path: Path | str, data: bytes) -> Path:
+        """Tulis data ke path apa pun; berkas di dalam staging dipaksa 0600 (§11.2.m)."""
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        if self.contains(path):
+            os.chmod(path, 0o600)
+        return path
+
     def contains(self, path: Path | str) -> bool:
         """True bila path berada di dalam folder staging (penentu mode 0600)."""
         try:

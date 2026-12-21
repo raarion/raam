@@ -38,6 +38,21 @@ def test_write_file_0600_isi_pas(tmp_path: Path) -> None:
     assert cache.contains(path)
 
 
+def test_save_to_di_dalam_staging_0600(tmp_path: Path) -> None:
+    cache = StagingCache(tmp_path / "staging")
+    tujuan = cache.base / "dari-download.txt"
+    cache.save_to(tujuan, b"data")
+    assert tujuan.read_bytes() == b"data"
+    assert _mode(tujuan) == 0o600  # §11.2.m: berkas staging wajib 0600
+
+
+def test_save_to_di_luar_staging_biasa(tmp_path: Path) -> None:
+    cache = StagingCache(tmp_path / "staging")
+    luar = tmp_path / "dokumen" / "out.txt"
+    cache.save_to(luar, b"data")
+    assert luar.read_bytes() == b"data"  # tanpa chmod 0600 (bukan staging)
+
+
 def test_contains_path_di_luar_staging(tmp_path: Path) -> None:
     cache = StagingCache(tmp_path / "staging")
     luar = tmp_path / "lain" / "a.txt"
