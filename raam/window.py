@@ -81,6 +81,7 @@ class MainWindow(Gtk.ApplicationWindow):
         menu_btn = Gtk.MenuButton()
         menu_btn.set_tooltip_text("Tentang RAAM")
         popover = Gtk.Popover()
+        popover.set_transitions_enabled(False)  # hindari Gtk-CRITICAL gtk_render_frame_gap
         about = Gtk.Button(label="Tentang RAAM")
         about.set_relief(Gtk.ReliefStyle.NONE)
         about.connect("clicked", self._on_about)
@@ -126,6 +127,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _build_github_popover(self) -> Gtk.Popover:
         """Popover menu GitHub (§14 Fase 2): semua alur utama GitHub."""
         popover = Gtk.Popover()
+        popover.set_transitions_enabled(False)  # hindari Gtk-CRITICAL gtk_render_frame_gap
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_margin_top(8)
         box.set_margin_bottom(8)
@@ -163,6 +165,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _build_drive_popover(self) -> Gtk.Popover:
         """Popover menu Drive: setup remote rclone + Sinkron antrean draft."""
         popover = Gtk.Popover()
+        popover.set_transitions_enabled(False)  # hindari Gtk-CRITICAL gtk_render_frame_gap
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_margin_top(8)
         box.set_margin_bottom(8)

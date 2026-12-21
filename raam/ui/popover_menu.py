@@ -47,6 +47,7 @@ class ContextMenuController:
     def popup_at(self, x: float, y: float) -> None:
         """Tampilkan menu pada koordinat widget (event.x/event.y)."""
         popover = Gtk.PopoverMenu.new_from_model(self._menu_model())
+        popover.set_transitions_enabled(False)  # hindari Gtk-CRITICAL gtk_render_frame_gap
         popover.set_relative_to(self._widget)
         rect = Gdk.Rectangle()
         rect.x = int(x)
