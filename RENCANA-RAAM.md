@@ -50,9 +50,13 @@ Seluruh item §14 Fase 3: deteksi `rclone` + dialog setup remote; `GDriveProvide
 
 ### Fase 4 — Polish + rilis (minggu 13–16) — §14 Fase 4
 
-Seluruh item §14 Fase 4: dialog token semua provider + panduan scope; dialog konfirmasi destruktif (ketik nama repo); error manusiawi 20+ failure mode (§11.4.f); progress + cancel semua operasi panjang; ikon tema konsisten; plugin bawaan (archive zip/tar/7z, preview, gitignore helper); trust dialog plugin pihak ketiga; coverage 60% core; `SECURITY.md`/`README`/`USAGE`/`PLUGINS`; packaging Flatpak + `.deb` + AppImage; changelog v1.0.0.
+> **Pemecahan dua bagian mandiri (2026-12-21):** **4a — Polish** dan **4b — Rilis** (ditunda; tidak dijalankan bersamaan dengan 4a). Keduanya tetap dalam ruang lingkup §14 Fase 4.
 
-**Gate fase:** checklist rilis §11.5 penuh + Definition of Done §15 (12 poin) + audit kontrak desain menyeluruh.
+**4a — Polish (berjalan):** installer satu berkas `install-raam.sh` — dijalankan langsung dari terminal tanpa unduh/clone manual; mengatur, membuat, menyalin/mengunduh semua file & folder ke lokasi tepat (sumber → `~/.local/share/raam/src`, virtualenv → `venv`, launcher `raam` → ikon → entri menu `RAAM.desktop`), dengan pengecekan dependensi cerdas (sudah ada → skip, belum ada → pasang otomatis: Python ≥ 3.10 + venv, GTK 3 + PyGObject, git, curl/wget; `gh`, `rclone`, `gnome-keyring` opsional — ditanya dulu); idempoten + `--uninstall`. Selain itu seluruh item polish §14 Fase 4: dialog token semua provider + panduan scope; dialog konfirmasi destruktif (ketik nama repo); error manusiawi 20+ failure mode (§11.4.f); progress + cancel semua operasi panjang; ikon tema konsisten; plugin bawaan (archive zip/tar/7z, preview, gitignore helper); trust dialog plugin pihak ketiga; coverage 60% core; `SECURITY.md`/`README`/`USAGE`/`PLUGINS`.
+
+**4b — Rilis (menyusul):** packaging Flatpak + `.deb` + AppImage; changelog v1.0.0.
+
+**Gate fase:** 4a — installer idempoten teruji di mesin pemilik + CI hijau + audit kontrak desain untuk UI baru. 4b — checklist rilis §11.5 penuh + Definition of Done §15 (12 poin).
 
 ## 4. Metode kerja per fase
 
