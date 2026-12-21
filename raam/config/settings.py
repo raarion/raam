@@ -25,6 +25,7 @@ class Settings:
     window_width: int = 960
     window_height: int = 640
     bookmarks: list[str] = field(default_factory=list)
+    gdrive_remote: str = "gdrive"  # nama remote rclone (Fase 3, dialog Setup)
 
 
 def default_config_path() -> Path:

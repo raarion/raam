@@ -47,6 +47,7 @@ class RaamApplication(Gtk.Application):
         self.window.show_all()
         self.window.refresh_dashboard_counts()
         self.window.check_tools_async()  # deteksi git/gh versi minimal (Fase 2)
+        self.window.check_drive_async()  # deteksi rclone >= 1.60 (Fase 3)
 
     def _install_accels(self) -> None:
         accels: dict[str, list[str]] = {
