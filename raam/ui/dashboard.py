@@ -1,8 +1,8 @@
 """Dashboard kartu penyimpanan (RAAM.md §7.1, KONTRAK-DESAIN §6).
 
 Anti-monotoni: kartu Local dominan (span penuh baris pertama); kartu GitHub
-aktif di Fase 2, Drive menyusul di Fase 3 — kartu "+ Tambah penyimpanan"
-hanya ghost dengan state jujur, tanpa angka rekayasa (§8).
+dan Google Drive aktif (Fase 2-3) — kartu "+ Tambah penyimpanan" hanya ghost
+dengan state jujur (v1.1+: Dropbox/OneDrive, §5.3), tanpa angka rekayasa (§8).
 """
 
 from __future__ import annotations
@@ -62,7 +62,9 @@ class Dashboard(Gtk.ScrolledWindow):
     def _build_chips(self) -> None:
         n_storage = len(self._ctx.storage_providers())
         self._chip_pen = make_chip(f"{n_storage} penyimpanan", "Penyimpanan terhubung")
-        self._chip_staged = make_chip("0 sinkron tertunda", "Antrean draft (Fase 2/3)")
+        self._chip_staged = make_chip(
+            "0 sinkron tertunda", "Antrean draft — tekan Sinkron di menu Drive"
+        )
         self._chips_box.pack_start(self._chip_pen, False, False, 0)
         self._chips_box.pack_start(self._chip_staged, False, False, 0)
         self._chips_box.show_all()
@@ -89,6 +91,8 @@ class Dashboard(Gtk.ScrolledWindow):
             sub_text = "~/"
         elif provider.id == "github":
             sub_text = "gh + git"
+        elif provider.id == "gdrive":
+            sub_text = "rclone"
         else:
             sub_text = provider.label
         sub = Gtk.Label(label=sub_text, xalign=0.0)
@@ -97,6 +101,8 @@ class Dashboard(Gtk.ScrolledWindow):
 
         if provider.id == "local":
             count_label = Gtk.Label(label="≈ menghitung berkas… (perkiraan)", xalign=0.0)
+        elif provider.id == "gdrive":
+            count_label = Gtk.Label(label="jumlah berkas via rclone (cache 24 jam)", xalign=0.0)
         else:
             count_label = Gtk.Label(label="repo dari akun gh aktif", xalign=0.0)
         count_label.get_style_context().add_class("raam-card-sub")
@@ -120,12 +126,12 @@ class Dashboard(Gtk.ScrolledWindow):
         box.get_style_context().add_class("raam-card")
         title = Gtk.Label(label="+ Tambah penyimpanan", xalign=0.0)
         title.get_style_context().add_class("raam-card-title")
-        sub = Gtk.Label(label="Google Drive (Fase 3)", xalign=0.0)
+        sub = Gtk.Label(label="Dropbox/OneDrive menyusul di v1.1+", xalign=0.0)
         sub.get_style_context().add_class("raam-card-sub")
         box.pack_start(title, False, False, 0)
         box.pack_start(sub, False, False, 0)
         box.set_sensitive(True)
-        box.set_tooltip_text("Menyusul pada Fase 3")
+        box.set_tooltip_text("Rencana v1.1+ (RENCANA §6): Dropbox, OneDrive, WebDAV")
         return box
 
     # -- interaksi ------------------------------------------------------------
@@ -152,3 +158,18 @@ class Dashboard(Gtk.ScrolledWindow):
         else:
             text = f"≈ {count:,} berkas (perkiraan)"
         label.set_text(text)
+
+    def set_provider_note(self, provider_id: str, note: str) -> None:
+        """Catatan jujur pada kartu (mis. Drive belum siap) — tanpa angka rekayasa."""
+        label = self._file_counts.get(provider_id)
+        if label is not None:
+            label.set_text(note)
+
+    def set_staged_count(self, pending: int, failed: int = 0) -> None:
+        """Perbarui chip antrean draft (badge staged §9.3, teks jujur §8)."""
+        if pending == 0 and failed == 0:
+            self._chip_staged.set_text("0 sinkron tertunda")
+        elif failed:
+            self._chip_staged.set_text(f"{pending} tertunda · {failed} gagal")
+        else:
+            self._chip_staged.set_text(f"{pending} sinkron tertunda")

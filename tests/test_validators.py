@@ -45,3 +45,54 @@ def test_repo_sah(nama: str) -> None:
 def test_repo_tidak_sah(nama: str) -> None:
     with pytest.raises(ValueError):
         validate_repo_name(nama)
+
+
+# -- Fase 3: nama remote rclone + path rclone (gate 3c, §11.2.d) ----------------
+@pytest.mark.parametrize("nama", ["gdrive", "drive-pribadi", "Drive_2.work"])
+def test_remote_name_sah(nama: str) -> None:
+    from raam.core.validators import validate_remote_name
+
+    assert validate_remote_name(nama) == nama
+
+
+@pytest.mark.parametrize("nama", ["", "gd:rive", "a/b", "..", ".", "x\x00y", "remote ganda"])
+def test_remote_name_tidak_sah(nama: str) -> None:
+    from raam.core.validators import validate_remote_name
+
+    with pytest.raises(ValueError):
+        validate_remote_name(nama)
+
+
+def test_rclone_path_akar_dan_normal() -> None:
+    from raam.core.validators import validate_rclone_path
+
+    assert validate_rclone_path("gdrive", "") == "gdrive:"
+    assert validate_rclone_path("gdrive", "docs/laporan.pdf") == "gdrive:docs/laporan.pdf"
+    assert validate_rclone_path("gdrive", "./a//b") == "gdrive:a/b"
+    assert validate_rclone_path("gdrive", "gdrive:docs/x") == "gdrive:docs/x"  # awalan diisi ulang
+
+
+@pytest.mark.parametrize(
+    "path", ["../../etc/passwd", "docs/../../etc/passwd", "../..", "/abs/ditolak", "C:\\x"]
+)
+def test_rclone_path_ditolak_traversal(path: str) -> None:
+    from raam.core.validators import validate_rclone_path
+
+    with pytest.raises(ValueError):
+        validate_rclone_path("gdrive", path)
+
+
+def test_rclone_path_ditolak_karakter_kontrol() -> None:
+    from raam.core.validators import validate_rclone_path
+
+    with pytest.raises(ValueError):
+        validate_rclone_path("gdrive", "a\x01b")
+    with pytest.raises(ValueError):
+        validate_rclone_path("gdrive", "a\x7fb")
+
+
+def test_rclone_path_remote_tidak_sah_ditolak() -> None:
+    from raam.core.validators import validate_rclone_path
+
+    with pytest.raises(ValueError):
+        validate_rclone_path("gd:rive", "docs")

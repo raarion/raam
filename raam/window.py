@@ -15,7 +15,8 @@ from gi.repository import Gio, GLib, Gtk
 
 from raam.context import AppContext
 from raam.core.errors import RaamError
-from raam.core.toolcheck import ToolInfo, check_tools
+from raam.core.toolcheck import ToolInfo, check_rclone, check_tools
+from raam.dialogs.drive_dialogs import CopyToDialog, SetupRemoteDialog, SyncDialog
 from raam.dialogs.github_dialogs import (
     BranchDialog,
     CloneDialog,
@@ -25,6 +26,7 @@ from raam.dialogs.github_dialogs import (
 )
 from raam.dialogs.manage_token_dialog import ManageTokenDialog
 from raam.models.file_entry import FileEntry
+from raam.providers.gdrive import GDriveProvider
 from raam.providers.github import GithubProvider
 from raam.providers.local import LocalProvider
 from raam.ui.dashboard import Dashboard
@@ -93,6 +95,12 @@ class MainWindow(Gtk.ApplicationWindow):
         self._btn_github.set_popover(self._github_popover)
         header.pack_end(self._btn_github)
 
+        self._btn_drive = Gtk.MenuButton(label="Drive")
+        self._btn_drive.set_tooltip_text("Menu Drive: setup remote rclone, Sinkron antrean draft")
+        self._drive_popover = self._build_drive_popover()
+        self._btn_drive.set_popover(self._drive_popover)
+        header.pack_end(self._btn_drive)
+
         self.set_titlebar(header)
 
         self._stack = Gtk.Stack()
@@ -111,6 +119,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self._btn_back.hide()
         self._stack.set_visible_child_name("dashboard")
         self._tools_warning = ""
+        self._drive_warning = ""
+        self._refresh_staged()
 
     # -- menu GitHub -------------------------------------------------------------
     def _build_github_popover(self) -> Gtk.Popover:
@@ -149,6 +159,38 @@ class MainWindow(Gtk.ApplicationWindow):
         provider = self._ctx.registry.storage_by_id("github")
         return provider if isinstance(provider, GithubProvider) else None
 
+    # -- menu Drive (§14 Fase 3) --------------------------------------------------
+    def _build_drive_popover(self) -> Gtk.Popover:
+        """Popover menu Drive: setup remote rclone + Sinkron antrean draft."""
+        popover = Gtk.Popover()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_margin_top(8)
+        box.set_margin_bottom(8)
+        box.set_margin_start(8)
+        box.set_margin_end(8)
+        for action_name, label in (
+            ("drive-setup", "Setup Remote…"),
+            ("drive-sync", "Sinkron…"),
+        ):
+            btn = Gtk.Button(label=label)
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.set_halign(Gtk.Align.FILL)
+            btn.connect("clicked", self._drive_menu_click, action_name)
+            box.pack_start(btn, False, False, 0)
+        popover.add(box)
+        popover.show_all()
+        return popover
+
+    def _drive_menu_click(self, _btn: Gtk.Button, action_name: str) -> None:
+        self._drive_popover.popdown()
+        action = self.lookup_action(action_name)
+        if action is not None:
+            action.activate(None)
+
+    def _drive_provider(self) -> GDriveProvider | None:
+        provider = self._ctx.registry.storage_by_id("gdrive")
+        return provider if isinstance(provider, GDriveProvider) else None
+
     # -- actions ---------------------------------------------------------------
     def _install_actions(self) -> None:
         daftar: list[str] = [
@@ -172,6 +214,9 @@ class MainWindow(Gtk.ApplicationWindow):
             "github-commit",
             "github-branch",
             "github-pr",
+            "drive-setup",
+            "drive-sync",
+            "copy-to",
         ]
         for nama in daftar:
             action = Gio.SimpleAction.new(nama, None)
@@ -209,6 +254,8 @@ class MainWindow(Gtk.ApplicationWindow):
                 on_error=self._show_error,
                 show_editor=self.show_editor,
                 hide_editor=self.close_editor,
+                on_queue_changed=self._refresh_staged,
+                on_sync=self._act_drive_sync,
             )
             self._stack.add_named(page, f"storage:{provider_id}")
             self._pages[provider_id] = page
@@ -217,6 +264,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._btn_back.show()
         page = self._pages[provider_id]
         page.navigate(page.current_path or GLib.get_home_dir())
+        self._refresh_staged()
 
     def show_dashboard(self) -> None:
         """Kembali ke dashboard."""
@@ -227,26 +275,46 @@ class MainWindow(Gtk.ApplicationWindow):
         self.refresh_dashboard_counts()
 
     def refresh_dashboard_counts(self) -> None:
-        """Hitung berkas lokal di thread; update kartu via marshal (§6.7)."""
+        """Hitung berkas lokal + Drive di thread; update kartu via marshal (§6.7)."""
         provider = self._ctx.registry.storage_by_id("local")
-        if not isinstance(provider, LocalProvider):
-            return
-        root = str(GLib.get_home_dir())
-        cached = self._ctx.cache.get_file_count("local", root)
-        if cached is not None:
-            count, truncated = cached
-            self._dashboard.set_file_count("local", count, truncated)
+        if isinstance(provider, LocalProvider):
+            root = str(GLib.get_home_dir())
+            cached = self._ctx.cache.get_file_count("local", root)
+            if cached is not None:
+                count, truncated = cached
+                self._dashboard.set_file_count("local", count, truncated)
+
+            def work() -> tuple[int, bool]:
+                return provider.count_files(root)
+
+            def sukses(hasil: tuple[int, bool]) -> None:
+                count, truncated = hasil
+                self._ctx.cache.set_file_count("local", root, count, truncated)
+                self._dashboard.set_file_count("local", count, truncated)
+
+            def gagal(exc: Exception) -> None:
+                self._show_error(exc)
+
+            self._ctx.runner.submit(work, on_success=sukses, on_error=gagal)
+
+        drive = self._ctx.registry.storage_by_id("gdrive")
+        if isinstance(drive, GDriveProvider):
+            self._drive_count_async(drive)
+
+    def _drive_count_async(self, drive: GDriveProvider) -> None:
+        """Jumlah berkas Drive dengan cache 24 jam (§6.7); gagal = catatan jujur."""
+        cache = self._ctx.cache
 
         def work() -> tuple[int, bool]:
-            return provider.count_files(root)
+            return drive.file_count_cached(cache)
 
         def sukses(hasil: tuple[int, bool]) -> None:
             count, truncated = hasil
-            self._ctx.cache.set_file_count("local", root, count, truncated)
-            self._dashboard.set_file_count("local", count, truncated)
+            self._dashboard.set_file_count("gdrive", count, truncated)
 
-        def gagal(exc: Exception) -> None:
-            self._show_error(exc)
+        def gagal(_exc: Exception) -> None:
+            # rclone belum terpasang / remote belum ada — kartu jujur, bukan dialog
+            self._dashboard.set_provider_note("gdrive", "belum siap — Setup Remote di menu Drive")
 
         self._ctx.runner.submit(work, on_success=sukses, on_error=gagal)
 
@@ -414,11 +482,12 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         for entry in self._sel_entries():
 
-            def trash_work(p: str = entry.path) -> None:
-                page.provider.delete(p)
+            def trash_work(p: str = entry.path, is_dir: bool = entry.is_dir) -> None:
+                page.provider.delete(p, is_dir=is_dir)
 
             def sukses_trash(_r: object) -> None:
                 page.refresh()
+                self._refresh_staged()
 
             self._ctx.runner.submit(trash_work, on_success=sukses_trash, on_error=self._show_error)
 
@@ -557,6 +626,74 @@ class MainWindow(Gtk.ApplicationWindow):
         dialog.run()
         dialog.destroy()
 
+    # -- aksi win.drive-* + win.copy-to (§14 Fase 3) -------------------------------
+    def _act_drive_setup(self) -> None:
+        provider = self._drive_provider()
+        if provider is None:
+            return
+        dialog = SetupRemoteDialog(
+            self, self._ctx, provider, self._show_error, on_saved=self._refresh_staged
+        )
+        dialog.run()
+        dialog.destroy()
+
+    def _act_drive_sync(self) -> None:
+        provider = self._drive_provider()
+        if provider is None:
+            return
+        dialog = SyncDialog(
+            self,
+            self._ctx,
+            provider,
+            self._show_error,
+            on_done=lambda _s, _g: self._setelah_sinkron(),
+        )
+        dialog.run()
+        dialog.destroy()
+
+    def _setelah_sinkron(self) -> None:
+        """Setelah Sinkron: badge antrean, kartu dashboard, dan halaman aktif."""
+        self._refresh_staged()
+        self.refresh_dashboard_counts()
+        page = self._active_page()
+        if page is not None and page.provider.id == "gdrive":
+            page.refresh()
+
+    def _act_copy_to(self) -> None:
+        page = self._active_page()
+        entries = self._sel_entries()
+        if page is None or not entries:
+            self._show_error(
+                RaamError(
+                    "Tidak ada entri terpilih",
+                    "Salin ke… butuh satu entri yang dipilih di halaman penyimpanan",
+                    "pilih berkas/folder dulu, lalu klik kanan -> Salin ke…",
+                )
+            )
+            return
+        dialog = CopyToDialog(
+            self,
+            self._ctx,
+            page.provider.id,
+            entries[0],
+            self._show_error,
+            on_staged=self._setelah_stage,
+        )
+        dialog.run()
+        dialog.destroy()
+
+    def _setelah_stage(self, _jumlah: int) -> None:
+        """Setelah menambahkan draft: badge + refresh status bar halaman aktif."""
+        self._refresh_staged()
+        page = self._active_page()
+        if page is not None:
+            page.refresh()
+
+    def _refresh_staged(self) -> None:
+        """Perbarui chip antrean draft di dashboard (badge staged, §9.3)."""
+        pending, gagal = self._ctx.staged_summary()
+        self._dashboard.set_staged_count(pending, gagal)
+
     def check_tools_async(self, on_done=None) -> None:  # type: ignore[no-untyped-def]
         """Deteksi git/gh di thread latar (RENCANA §5: versi minimal).
 
@@ -594,6 +731,40 @@ class MainWindow(Gtk.ApplicationWindow):
     def github_menu(self) -> Gtk.MenuButton:
         """Tombol menu GitHub (aksesor publik untuk smoke/test)."""
         return self._btn_github
+
+    @property
+    def drive_menu(self) -> Gtk.MenuButton:
+        """Tombol menu Drive (aksesor publik untuk smoke/test)."""
+        return self._btn_drive
+
+    def drive_ready(self) -> bool:
+        """True bila deteksi rclone lolos (dipakai smoke/test)."""
+        return self._drive_warning == ""
+
+    def check_drive_async(self, on_done=None) -> None:  # type: ignore[no-untyped-def]
+        """Deteksi rclone >= 1.60 di thread latar (§9.1, Fase 3).
+
+        Bila rclone hilang/terlalu lama, tooltip tombol Drive memuat peringatan;
+        alur GitHub tetap bekerja karena deteksinya terpisah.
+        """
+
+        def kerja() -> ToolInfo:
+            return check_rclone()
+
+        def sukses(info: ToolInfo) -> None:
+            self._drive_warning = ""
+            self._btn_drive.set_tooltip_text(f"rclone {info.version_text.split()[-1]} — menu Drive")
+            if on_done is not None:
+                on_done()
+
+        def gagal(exc: Exception) -> None:
+            pesan = exc.message() if isinstance(exc, RaamError) else str(exc)
+            self._drive_warning = pesan
+            self._btn_drive.set_tooltip_text(f"Drive belum siap: {pesan}")
+            if on_done is not None:
+                on_done()
+
+        self._ctx.runner.submit(kerja, on_success=sukses, on_error=gagal)
 
     def _run_menu_action(self, action_name: str) -> None:
         action = self.lookup_action(action_name.replace("win.", ""))

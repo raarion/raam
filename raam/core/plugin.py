@@ -40,8 +40,11 @@ class StorageProvider(ABC):
         """Metadata satu entri."""
 
     @abstractmethod
-    def delete(self, path: str) -> None:
-        """Hapus (trash bila didukung). Provider remote: via draft queue (§6.5)."""
+    def delete(self, path: str, is_dir: bool = False) -> None:
+        """Hapus (trash bila didukung). Provider remote: via draft queue (§6.5).
+
+        is_dir membantu provider remote memilih cara hapus (berkas vs folder
+        rekursif) tanpa stat() ulang (Fase 3)."""
 
     @abstractmethod
     def rename(self, src: str, dst: str) -> None:

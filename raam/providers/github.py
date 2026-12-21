@@ -396,7 +396,7 @@ class GithubProvider(StorageProvider):
             "lalu pakai menu GitHub -> Commit & Push.",
         )
 
-    def delete(self, path: str) -> None:
+    def delete(self, path: str, is_dir: bool = False) -> None:  # noqa: ARG002
         """Ditolak: hapus berkas GitHub lewat commit, bukan operasi langsung."""
         raise RaamError(
             f"Menghapus '{path}' langsung di GitHub belum tersedia",

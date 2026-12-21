@@ -8,6 +8,9 @@ from __future__ import annotations
 import re
 
 _REPO_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+_REMOTE_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+# Karakter kontrol 0x00-0x1f dan DEL — tidak boleh masuk argv rclone (§11.2.d).
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def validate_entry_name(name: str) -> str:
@@ -65,3 +68,45 @@ def validate_repo_name(name: str) -> str:
             "maksimal 100 karakter — contoh: 'raam-app' atau 'skrip_2026'."
         )
     return name
+
+
+def validate_remote_name(name: str) -> str:
+    """Validasi nama remote rclone (Fase 3, §9.1): huruf/angka/._- tanpa ':'."""
+    if name in (".", ".."):
+        raise ValueError(
+            f"Nama remote '{name}' tidak sah — '.' dan '..' adalah nama khusus — "
+            "gunakan nama lain, mis. 'gdrive'."
+        )
+    if not _REMOTE_NAME_RE.fullmatch(name):
+        raise ValueError(
+            f"Nama remote '{name}' tidak sah — hanya huruf, angka, '.', '_', '-' "
+            "tanpa ':' atau '/' — contoh: 'gdrive' atau 'drive-pribadi'."
+        )
+    return name
+
+
+def validate_rclone_path(remote: str, path: str) -> str:
+    """Validasi path rclone 'remote:path' — anti '..' dan karakter kontrol (§11.2.d).
+
+    Gate Fase 3c: path seperti 'gdrive:../../etc/passwd' wajib ditolak.
+    Mengembalikan path ternormalisasi selalu berawalan 'remote:'; path kosong
+    berarti akar remote.
+    """
+    validate_remote_name(remote)
+    if _CONTROL_RE.search(path):
+        raise ValueError(
+            f"Path '{path}' tidak sah — mengandung karakter kontrol — "
+            "tulis path tujuan dengan karakter biasa."
+        )
+    teks = path.strip()
+    awalan = f"{remote}:"
+    if teks == "":
+        return awalan
+    relatif = teks[len(awalan) :] if teks.startswith(awalan) else teks
+    if relatif.startswith("/"):
+        raise ValueError(
+            f"Path '{path}' absolut — konteks remote memakai path relatif — "
+            "hilangkan awalan '/'."
+        )
+    normalized = validate_relative_path(relatif)
+    return f"{awalan}{normalized}"

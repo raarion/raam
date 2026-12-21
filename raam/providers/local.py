@@ -170,8 +170,10 @@ class LocalProvider(StorageProvider):
             ) from exc
 
     # -- hapus ------------------------------------------------------------------
-    def delete(self, path: str) -> None:
-        """Pindahkan ke trash via `gio trash` (shell=False, kontrak §11)."""
+    def delete(self, path: str, is_dir: bool = False) -> None:  # noqa: ARG002
+        """Pindahkan ke trash via `gio trash` (shell=False, kontrak §11).
+
+        is_dir tidak dipakai: gio trash menangani berkas maupun folder."""
         try:
             proc = subprocess.run(  # noqa: S603 - argumen tetap, shell=False
                 [TRASH_COMMAND, "trash", str(path)],

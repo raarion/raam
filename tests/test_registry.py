@@ -27,7 +27,7 @@ class DummyStorage(StorageProvider):
     def stat(self, path: str) -> FileEntry:
         return FileEntry(name="x", path=path)
 
-    def delete(self, path: str) -> None:
+    def delete(self, path: str, is_dir: bool = False) -> None:
         return None
 
     def rename(self, src: str, dst: str) -> None:

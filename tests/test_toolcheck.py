@@ -104,3 +104,41 @@ def test_shell_selalu_false() -> None:
     detect_tool("git", ["git", "--version"], MIN_GIT, runner=fake_run)
     assert captured["shell"] is False
     assert captured["timeout"] > 0
+
+
+# -- Fase 3: deteksi rclone >= 1.60 -----------------------------------------------
+def test_check_rclone_lolos() -> None:
+    from raam.core.toolcheck import MIN_RCLONE, check_rclone
+
+    def fake_run(argv, **kwargs):  # type: ignore[no-untyped-def]
+        assert argv == ["rclone", "version"]
+        return _proc(stdout="rclone v1.66.0\n- os/version: ubuntu 24.04\n")
+
+    info = check_rclone(runner=fake_run)
+    assert info.name == "rclone"
+    assert info.version >= (MIN_RCLONE[0], MIN_RCLONE[1], 0)
+    assert "v1.66.0" in info.version_text
+
+
+def test_check_rclone_terlalu_lama() -> None:
+    from raam.core.toolcheck import check_rclone
+
+    def fake_run(argv, **kwargs):  # type: ignore[no-untyped-def]
+        return _proc(stdout="rclone v1.52.3\n")
+
+    with pytest.raises(RaamError) as exc:
+        check_rclone(runner=fake_run)
+    pesan = exc.value.message()
+    assert "terlalu lama" in pesan and "1.60" in pesan
+
+
+def test_check_rclone_tidak_terpasang_pesan_aksi() -> None:
+    from raam.core.toolcheck import check_rclone
+
+    def fake_run(argv, **kwargs):  # type: ignore[no-untyped-def]
+        raise FileNotFoundError("rclone")
+
+    with pytest.raises(RaamError) as exc:
+        check_rclone(runner=fake_run)
+    assert "rclone" in exc.value.what
+    assert "apt install rclone" in exc.value.action

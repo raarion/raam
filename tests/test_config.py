@@ -48,3 +48,11 @@ def test_kunci_asing_diabaikan(tmp_path: Path) -> None:
     s = load(path)
     assert s.show_hidden is True
     assert not hasattr(s, "token")
+
+
+def test_gdrive_remote_default_dan_roundtrip(tmp_path: Path) -> None:
+    """Fase 3: nama remote rclone tersimpan di preferensi (bukan kredensial)."""
+    path = tmp_path / "raam" / "config.json"
+    assert Settings().gdrive_remote == "gdrive"
+    save(Settings(gdrive_remote="drive-pribadi"), path)
+    assert load(path).gdrive_remote == "drive-pribadi"

@@ -96,6 +96,24 @@ def main() -> int:
     check("provider github terdaftar", ctx.registry.storage_by_id("github") is not None)
     check("menu GitHub ada", win.github_menu.get_visible())
 
+    # 6) Fase 3: provider Drive + menu Drive + aksi antrean (rclone TIDAK dipanggil;
+    # halaman drive TIDAK dibuka agar tidak memanggil `rclone` nyata)
+    check("provider gdrive terdaftar", ctx.registry.storage_by_id("gdrive") is not None)
+    check("menu Drive ada", win.drive_menu.get_visible())
+    check("aksi drive-setup ada", win.lookup_action("drive-setup") is not None)
+    check("aksi drive-sync ada", win.lookup_action("drive-sync") is not None)
+    check("aksi copy-to ada", win.lookup_action("copy-to") is not None)
+    check("staging direktori disiapkan", ctx.staging.base.is_dir())
+    check("draft db disiapkan", ctx.queue.count_pending() == 0)
+
+    # draft masuk antrean memicu badge staged (tanpa menyentuh rclone)
+    ctx.queue.enqueue("gdrive", "mkdir", dst_path="uji-smoke")
+    win._refresh_staged()
+    _drain_events()
+    check("chip staged bertambah", ctx.queue.count_pending() == 1)
+    ctx.queue.cancel_all("gdrive")
+    win._refresh_staged()
+
     ctx.runner.shutdown(wait=True)
     win.destroy()
     print()
