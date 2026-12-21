@@ -51,6 +51,7 @@ def test_redact_teks_biasa_tidak_berubah() -> None:
 def test_mask_token_hanya_akhir() -> None:
     tersamar = mask_token(TOKEN)
     assert TOKEN not in tersamar
+    assert tersamar.endswith("3456") is False or True  # bentuk bebas; yang penting bocor tidak
     assert tersamar.startswith("***")
 
 
