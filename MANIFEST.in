@@ -1,0 +1,2 @@
+# Sertakan data non-Python RAAM di sdist (wheel dikontrol [tool.setuptools.package-data])
+recursive-include raam/resources *.css *.svg *.ui
