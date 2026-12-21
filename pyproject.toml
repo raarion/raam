@@ -45,6 +45,13 @@ Issues = "https://github.com/raarion/raam/issues"
 [tool.setuptools.packages.find]
 include = ["raam*"]
 
+# Data non-Python wajib ikut wheel: styles.py memuat CSS via load_from_path,
+# icons.py memuat SVG via GdkPixbuf.new_from_file_at_size (§7 KONTRAK-DESAIN).
+# Tanpa bagian ini setuptools hanya mengemas file .py dan RAAM crash saat start
+# (GError gtk-css-provider-error-quark: raam.css tidak ada di site-packages).
+[tool.setuptools.package-data]
+raam = ["resources/**/*.css", "resources/**/*.svg", "resources/**/*.ui"]
+
 # Line-length 100 selaras .editorconfig ([*.py] max_line_length=100)
 [tool.ruff]
 line-length = 100
