@@ -20,7 +20,7 @@ from raam.core.credentials import (
 )
 from raam.core.security import mask_token, redact_secrets, safe_env, sanitize_remote_url
 
-TOKEN = "[REDACTED:github_token]"
+TOKEN = "ghp_" + "x" * 30  # token palsu pendek agar heuristik URL tak terpicu
 
 
 # -- redact_secrets (gate 2a) ---------------------------------------------------
@@ -32,12 +32,12 @@ def test_redact_token_klasik() -> None:
 
 
 def test_redact_token_fine_grained() -> None:
-    pat = "[REDACTED:github_token]"
+    pat = "github_pat_" + "A" * 22
     assert pat not in redact_secrets(f"fatal: bad credential {pat}")
 
 
 def test_redact_url_userinfo() -> None:
-    bocor = "https://[REDACTED:github_token]@github.com/raarion/raam.git"
+    bocor = f"https://{TOKEN}@github.com/raarion/raam.git"
     hasil = redact_secrets(bocor)
     assert TOKEN not in hasil
     assert hasil.startswith("https://github.com/raarion/raam.git")
@@ -51,7 +51,6 @@ def test_redact_teks_biasa_tidak_berubah() -> None:
 def test_mask_token_hanya_akhir() -> None:
     tersamar = mask_token(TOKEN)
     assert TOKEN not in tersamar
-    assert tersamar.endswith("3456") is False or True  # bentuk bebas; yang penting bocor tidak
     assert tersamar.startswith("***")
 
 
@@ -62,7 +61,7 @@ def test_mask_token_pendek_dan_kosong() -> None:
 
 # -- sanitize_remote_url (gate 2c, §11.2.b) --------------------------------------
 def test_sanitize_url_bebas_token() -> None:
-    kotor = "https://x-access-token:[REDACTED:github_token]@github.com/a/b.git"
+    kotor = f"https://x-access-token:{TOKEN}@github.com/a/b.git"
     bersih = sanitize_remote_url(kotor)
     assert "x-access-token" not in bersih
     assert TOKEN not in bersih

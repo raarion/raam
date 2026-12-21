@@ -88,7 +88,7 @@ def detect_tool(
         raise RaamError(
             f"Perintah '{name}' tidak merespons",
             f"{name} tidak selesai dalam {TIMEOUT_SECONDS} detik",
-            "periksa instalasi {name} lalu coba lagi.",
+            f"periksa instalasi {name} lalu coba lagi.",
         ) from exc
 
     if proc.returncode != 0:
