@@ -6,11 +6,13 @@ melalui GLib.idle_add, ikon pixbuf di-cache, dan view di-filter via wrapper.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GLib, Gtk
+from gi.repository import GdkPixbuf, GLib, Gtk
 
 from raam.models.file_entry import FileEntry
 from raam.resources.icons import icon_pixbuf
@@ -36,6 +38,11 @@ def _format_size(entry: FileEntry) -> str:
     return "-"
 
 
+def _format_time(ts: float) -> str:
+    """Epoch -> waktu lokal 'YYYY-MM-DD HH:MM' untuk kolom 'Diubah'."""
+    return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+
+
 class FileView(Gtk.Box):
     """Wadah dua mode tampilan: ikon (IconView) dan daftar (TreeView)."""
 
@@ -46,8 +53,10 @@ class FileView(Gtk.Box):
         self._loading_source = 0
         self._open_handler = None
 
-        self._list_model = Gtk.ListStore(object, str, str, str, str, str, str, object)
-        # kolom: 0=FileEntry, 1=nama, 2=path, 3=markup, 4=size, 5=modified, 6=nama, 7=pixbuf
+        self._list_model = Gtk.ListStore(object, str, str, str, str, str, str, GdkPixbuf.Pixbuf)
+        # kolom: 0=FileEntry, 1=nama, 2=path, 3=markup, 4=size, 5=modified,
+        #        6=nama, 7=pixbuf (tipe wajib GDK_TYPE_PIXBUF agar
+        #        set_pixbuf_column valid -> Gtk-CRITICAL tidak muncul)
 
         # -- IconView (mode ikon) ------------------------------------------
         self.icon_view = Gtk.IconView(model=self._list_model)
@@ -119,7 +128,7 @@ class FileView(Gtk.Box):
     def _append_row(self, entry: FileEntry) -> None:
         name = GLib.markup_escape_text(entry.name)
         markup = f"<b>{name}/</b>" if entry.is_dir else name
-        modified = "" if entry.modified is None else str(int(entry.modified))
+        modified = "" if entry.modified is None else _format_time(entry.modified)
         pixbuf = _kind_icon(entry, 32)
         self._list_model.append(
             [
