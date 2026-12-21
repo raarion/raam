@@ -8,6 +8,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
 from raam.context import AppContext
+from raam.core.draft_queue import DraftQueue
 from raam.core.plugin import StorageProvider
 from raam.ui.editor import EditorPage
 from raam.ui.file_view import FileView
@@ -27,6 +28,8 @@ class StoragePage(Gtk.Box):
         on_error,
         show_editor,
         hide_editor,
+        on_queue_changed=None,
+        on_sync=None,
     ) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self._ctx = ctx
@@ -34,8 +37,29 @@ class StoragePage(Gtk.Box):
         self._on_error = on_error
         self._show_editor_cb = show_editor
         self._hide_editor_cb = hide_editor
+        self._on_queue_changed = on_queue_changed
+        self._on_sync_cb = on_sync
         self.current_path: str = ""
         self.show_hidden: bool = ctx.settings.show_hidden
+
+        # bar Sinkron + badge staged untuk provider draft (§14 Fase 3, §9.3)
+        queue = ctx.queue if hasattr(ctx, "queue") else None
+        if provider.id == "gdrive" and queue is not None:
+            self._queue: DraftQueue | None = queue
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            bar.set_margin_start(2)
+            btn_sync = Gtk.Button(label="Sinkron")
+            btn_sync.set_tooltip_text("Eksekusi antrean draft berurutan (menu Drive -> Sinkron…)")
+            btn_sync.get_style_context().add_class("suggested-action")
+            btn_sync.connect("clicked", lambda _b: self._on_sync_cb() if self._on_sync_cb else None)
+            bar.pack_start(btn_sync, False, False, 0)
+            self._badge_staged = Gtk.Label(label="", xalign=0.0)
+            self._badge_staged.get_style_context().add_class("raam-card-sub")
+            bar.pack_start(self._badge_staged, False, False, 0)
+            self.pack_start(bar, False, False, 0)
+        else:
+            self._queue = None
+            self._badge_staged = None
 
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
 
@@ -94,6 +118,7 @@ class StoragePage(Gtk.Box):
             self.file_view.set_entries(entries)
             self.path_bar.set_path(path)
             self.status_bar.set_info(path, len(entries), extra)
+            self.refresh_badge()
 
         def gagal(exc: Exception) -> None:
             self._on_error(exc)
@@ -135,11 +160,27 @@ class StoragePage(Gtk.Box):
 
         self._ctx.runner.submit(lambda: self.provider.read(path), on_success=sukses, on_error=gagal)
 
+    def refresh_badge(self) -> None:
+        """Perbarui badge staged halaman Drive (N draft tertunda · M gagal, §9.3)."""
+        if self._badge_staged is None or self._queue is None:
+            return
+        pending = self._queue.count_pending("gdrive")
+        failed = self._queue.count_failed("gdrive")
+        if pending == 0 and failed == 0:
+            self._badge_staged.set_text("")
+        elif failed:
+            self._badge_staged.set_text(f"{pending} draft tertunda · {failed} gagal")
+        else:
+            self._badge_staged.set_text(f"{pending} draft tertunda")
+
     def _on_editor_saved(self, path: str, exc) -> None:  # type: ignore[no-untyped-def]
         if exc is not None:
             self._on_error(exc)
         else:
             self.refresh()
+            # simpan editor pada provider remote = draft baru (§9.3) — sinyal badge
+            if self._on_queue_changed is not None:
+                self._on_queue_changed()
 
     def _close_editor(self) -> None:
         self._hide_editor_cb()

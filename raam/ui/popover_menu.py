@@ -27,6 +27,7 @@ class ContextMenuController:
 
         section_ops = Gio.Menu()
         section_ops.append("Ganti Nama", "win.rename")
+        section_ops.append("Salin ke…", "win.copy-to")
         section_ops.append("Pindah ke Trash", "win.trash-selected")
         section_ops.append("Hapus Permanen", "win.delete-selected")
         menu.append_section(None, section_ops)
