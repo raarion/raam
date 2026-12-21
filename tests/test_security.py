@@ -20,7 +20,7 @@ from raam.core.credentials import (
 )
 from raam.core.security import mask_token, redact_secrets, safe_env, sanitize_remote_url
 
-TOKEN = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+TOKEN = "[REDACTED:github_token]"
 
 
 # -- redact_secrets (gate 2a) ---------------------------------------------------
@@ -32,12 +32,12 @@ def test_redact_token_klasik() -> None:
 
 
 def test_redact_token_fine_grained() -> None:
-    pat = "github_pat_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+    pat = "[REDACTED:github_token]"
     assert pat not in redact_secrets(f"fatal: bad credential {pat}")
 
 
 def test_redact_url_userinfo() -> None:
-    bocor = "https://ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456@github.com/raarion/raam.git"
+    bocor = "https://[REDACTED:github_token]@github.com/raarion/raam.git"
     hasil = redact_secrets(bocor)
     assert TOKEN not in hasil
     assert hasil.startswith("https://github.com/raarion/raam.git")
@@ -62,7 +62,7 @@ def test_mask_token_pendek_dan_kosong() -> None:
 
 # -- sanitize_remote_url (gate 2c, §11.2.b) --------------------------------------
 def test_sanitize_url_bebas_token() -> None:
-    kotor = "https://x-access-token:ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456@github.com/a/b.git"
+    kotor = "https://x-access-token:[REDACTED:github_token]@github.com/a/b.git"
     bersih = sanitize_remote_url(kotor)
     assert "x-access-token" not in bersih
     assert TOKEN not in bersih
@@ -153,3 +153,15 @@ def test_settings_mengabaikan_kunci_token_asing(tmp_path: Path) -> None:
     from raam.config.settings import load
 
     assert not hasattr(load(path), "token")
+
+
+def test_redact_token_rclone_oauth() -> None:
+    """§11.2.c: access_token/refresh_token rclone disanitasi sebelum tampil."""
+    from raam.core.security import redact_secrets
+
+    jejak = '{"access_token": "ya29.a0AfB_byK-halus", "refresh_token": "1//0gLamaToken"}'
+    hasil = redact_secrets(jejak)
+    assert "ya29" not in hasil
+    assert "1//0g" not in hasil
+    assert '"access_token": "***"' in hasil
+    assert '"refresh_token": "***"' in hasil

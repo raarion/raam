@@ -27,6 +27,10 @@ _TOKEN_RE = re.compile(
 #   https://x-access-token:ghp_xxx@github.com/...
 _USERINFO_RE = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/@\s]+@")
 
+# Token OAuth rclone pada output JSON (debug/dump rclone, §11.2.c):
+#   "access_token": "ya29....",  "refresh_token": "1//0g..."
+_RCLONE_TOKEN_RE = re.compile(r'("(?:access_token|refresh_token)"\s*:\s*")[^"]+"')
+
 
 def mask_token(token: str) -> str:
     """Bentuk tersamar token untuk UI/status: hanya 4 karakter terakhir.
@@ -48,6 +52,7 @@ def redact_secrets(text: str) -> str:
     dialog, status bar, atau log (gate Fase 2a).
     """
     teks = _TOKEN_RE.sub(MASK, text)
+    teks = _RCLONE_TOKEN_RE.sub(r'\1***"', teks)
     teks = _USERINFO_RE.sub(r"\1", teks)
     return teks
 

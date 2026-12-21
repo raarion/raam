@@ -18,6 +18,7 @@ from raam.core.security import redact_secrets
 
 MIN_GIT = (2, 23)
 MIN_GH = (2, 0)
+MIN_RCLONE = (1, 60)
 TIMEOUT_SECONDS = 10
 
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -87,7 +88,7 @@ def detect_tool(
         raise RaamError(
             f"Perintah '{name}' tidak merespons",
             f"{name} tidak selesai dalam {TIMEOUT_SECONDS} detik",
-            f"periksa instalasi {name} lalu coba lagi.",
+            "periksa instalasi {name} lalu coba lagi.",
         ) from exc
 
     if proc.returncode != 0:
@@ -130,3 +131,12 @@ def check_tools(runner: Runner = subprocess.run) -> tuple[ToolInfo, ToolInfo]:
     git_info = detect_tool("git", ["git", "--version"], MIN_GIT, runner)
     gh_info = detect_tool("gh", ["gh", "--version"], MIN_GH, runner)
     return git_info, gh_info
+
+
+def check_rclone(runner: Runner = subprocess.run) -> ToolInfo:
+    """Deteksi rclone minimal 1.60 (RENCANA §5, §14 Fase 3).
+
+    Terpisah dari check_tools() agar alur GitHub tetap jalan pada mesin yang
+    belum memasang rclone; hasilnya dipakai tombol/menu Drive.
+    """
+    return detect_tool("rclone", ["rclone", "version"], MIN_RCLONE, runner)
