@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="RAAM logo">
+  <defs>
+    <!-- Background gradient -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#1e1b4b"/>
+      <stop offset="55%"  stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#0b0b24"/>
+    </linearGradient>
+
+    <!-- "R" gradient -->
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#eef2ff"/>
+      <stop offset="45%"  stop-color="#a5b4fc"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+
+    <!-- Ambient glow behind the R -->
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%"   stop-color="#818cf8" stop-opacity="0.55"/>
+      <stop offset="60%"  stop-color="#6366f1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- App icon base (rounded square) -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- Soft glow -->
+  <circle cx="256" cy="245" r="205" fill="url(#glow)"/>
+
+  <!-- Stylized "R" -->
+  <path d="M 175 375
+           V 130
+           H 275
+           C 325 130 348 152 348 192
+           C 348 230 328 252 288 257
+           L 358 375"
+        stroke="url(#rg)"
+        stroke-width="64"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        fill="none"/>
+
+  <!-- Three storage dots: local / GitHub / Google Drive -->
+  <circle cx="168" cy="452" r="15" fill="#34d399"/>
+  <circle cx="256" cy="452" r="15" fill="#60a5fa"/>
+  <circle cx="344" cy="452" r="15" fill="#fbbf24"/>
+
+  <!-- Subtle highlights on dots -->
+  <circle cx="163" cy="447" r="4" fill="#ffffff" opacity="0.45"/>
+  <circle cx="251" cy="447" r="4" fill="#ffffff" opacity="0.45"/>
+  <circle cx="339" cy="447" r="4" fill="#ffffff" opacity="0.45"/>
+</svg>
