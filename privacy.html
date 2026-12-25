@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="RAAM Privacy Policy — what the app touches, what it doesn't, and how the website handles information.">
+<meta name="theme-color" content="#0b0b24">
+<title>Privacy Policy — RAAM</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo-raam.svg">
+<link rel="apple-touch-icon" href="assets/logo-raam.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container nav__inner">
+    <a href="index.html" class="brand" aria-label="RAAM home">
+      <img src="assets/logo-raam.svg" alt="" class="brand__logo">
+      <span class="brand__name">RAAM</span>
+    </a>
+    <button class="nav__toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"/>
+        <line x1="4" y1="12" x2="20" y2="12"/>
+        <line x1="4" y1="17" x2="20" y2="17"/>
+      </svg>
+    </button>
+    <ul class="nav__links">
+      <li><a href="index.html#features">Features</a></li>
+      <li><a href="index.html#how">How it works</a></li>
+      <li><a href="index.html#install">Install</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="terms.html">Terms</a></li>
+      <li><a href="https://github.com/raarion/raam" class="nav__cta">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="legal">
+  <a href="index.html" class="legal__back">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Back to home
+  </a>
+  <div class="legal__head">
+    <span class="eyebrow">Legal</span>
+    <h1>Privacy Policy</h1>
+    <p class="legal__meta">Last updated: December 26, 2026</p>
+  </div>
+
+  <div class="legal__body">
+    <div class="legal__callout">
+      <strong>TL;DR</strong> — RAAM is a desktop app that runs entirely on your machine. We don't have servers that receive your files, we don't run analytics, and there are no accounts.
+    </div>
+
+    <h2>1. Overview</h2>
+    <p>RAAM is a local-first desktop file manager that unifies files from your local disk, GitHub repositories, and Google Drive in one window. This policy explains what data the app touches and how this website handles information.</p>
+
+    <h2>2. Data the app accesses on your device</h2>
+    <p>To do its job, RAAM reads files and folders that you point it at:</p>
+    <ul>
+      <li><strong>Local storage</strong> — files and folders you browse through the file manager.</li>
+      <li><strong>GitHub</strong> — repository metadata and files accessed through your authenticated <code>gh</code> CLI. Credentials stay in <code>gh</code>.</li>
+      <li><strong>Google Drive</strong> — files accessed through your configured <code>rclone</code> remote. Credentials stay in <code>rclone</code>.</li>
+    </ul>
+    <p>All of this processing happens locally on your device. Nothing is uploaded to us.</p>
+
+    <h2>3. What we do not collect</h2>
+    <ul>
+      <li>We do not collect personal information.</li>
+      <li>We do not collect usage statistics.</li>
+      <li>We do not automatically collect crash reports.</li>
+      <li>We do not sell, rent, or share data with third parties.</li>
+    </ul>
+
+    <h2>4. This website</h2>
+    <p>This website is a static site. It does not set tracking cookies and does not embed third-party analytics. Basic server logs (IP address, user agent, requested URL) may be retained by the hosting provider for security and operational purposes only.</p>
+
+    <h2>5. Third-party services you connect</h2>
+    <p>When you connect GitHub or Google Drive, your relationship is with those providers. Their privacy policies apply to the data they hold. RAAM never transmits your credentials or files to any server we control.</p>
+
+    <h2>6. Children's privacy</h2>
+    <p>RAAM is not directed at children, and we do not knowingly collect data from anyone under the age of 13.</p>
+
+    <h2>7. Changes to this policy</h2>
+    <p>We may update this policy from time to time. Changes will be reflected by the "Last updated" date at the top of this page.</p>
+
+    <h2>8. Contact</h2>
+    <p>Questions about this policy? Open an issue at <a href="https://github.com/raarion/raam/issues">github.com/raarion/raam/issues</a>.</p>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <img src="assets/logo-raam.svg" alt="" class="footer__logo">
+        <div>
+          <div class="footer__name">RAAM</div>
+          <div class="footer__tag">One room. Every storage.</div>
+        </div>
+      </div>
+      <div class="footer__cols">
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="index.html#features">Features</a></li>
+            <li><a href="index.html#how">How it works</a></li>
+            <li><a href="index.html#install">Install</a></li>
+            <li><a href="https://github.com/raarion/raam">GitHub</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer__copy">© 2026 RAAM contributors · Open source, built in the open.</div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

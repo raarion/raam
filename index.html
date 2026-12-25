@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="RAAM — a local-first desktop file manager that unifies your local disk, GitHub repositories, and Google Drive in one window.">
+<meta property="og:title" content="RAAM — One room. Every storage.">
+<meta property="og:description" content="One window for local files, GitHub, and Google Drive.">
+<meta property="og:image" content="assets/logo-raam.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0b24">
+<title>RAAM — One room. Every storage.</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo-raam.svg">
+<link rel="apple-touch-icon" href="assets/logo-raam.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container nav__inner">
+    <a href="index.html" class="brand" aria-label="RAAM home">
+      <img src="assets/logo-raam.svg" alt="" class="brand__logo">
+      <span class="brand__name">RAAM</span>
+    </a>
+    <button class="nav__toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"/>
+        <line x1="4" y1="12" x2="20" y2="12"/>
+        <line x1="4" y1="17" x2="20" y2="17"/>
+      </svg>
+    </button>
+    <ul class="nav__links">
+      <li><a href="index.html#features">Features</a></li>
+      <li><a href="index.html#how">How it works</a></li>
+      <li><a href="index.html#install">Install</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="terms.html">Terms</a></li>
+      <li><a href="https://github.com/raarion/raam" class="nav__cta">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+  <section class="hero">
+    <div class="container hero__grid">
+      <div>
+        <span class="badge">
+          <span class="badge__dot"></span>
+          v1.0 · Open source · Local-first
+        </span>
+        <h1>
+          One room.<br>
+          <span class="gradient-text">Every storage.</span>
+        </h1>
+        <p class="hero__lead">
+          RAAM is a desktop file manager that brings your local disk, GitHub repositories, and Google Drive into a single, calm window. No accounts. No cloud lock-in. Your files, your machine.
+        </p>
+        <div class="hero__actions">
+          <a href="#install" class="btn btn--primary">
+            Get RAAM
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a href="https://github.com/raarion/raam" class="btn btn--ghost">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.12-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.35.78 1.05.78 2.12v3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+            View source
+          </a>
+        </div>
+        <div class="install">
+          <span class="install__prompt">$</span>
+          <span class="install__cmd">curl -fsSL https://raw.githubusercontent.com/raarion/raam/main/install-raam.sh | bash</span>
+          <button class="install__copy" type="button" aria-label="Copy install command">Copy</button>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <div class="window">
+          <div class="window__bar">
+            <span class="dot" style="background:#ff5f57"></span>
+            <span class="dot" style="background:#febc2e"></span>
+            <span class="dot" style="background:#28c840"></span>
+            <span class="window__title">raam — ~/</span>
+          </div>
+          <div class="window__body">
+            <div class="panel">
+              <div class="panel__head">
+                <span class="panel__dot" style="--c: var(--green)"></span>
+                Local
+              </div>
+              <div class="panel__rows">
+                <div class="row">Documents</div>
+                <div class="row">Projects</div>
+                <div class="row">Photos</div>
+                <div class="row">Downloads</div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel__head">
+                <span class="panel__dot" style="--c: var(--blue)"></span>
+                GitHub
+              </div>
+              <div class="panel__rows">
+                <div class="row">raarion/raam</div>
+                <div class="row">raarion/dotfiles</div>
+                <div class="row">raarion/blog</div>
+                <div class="row">+ new repo</div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel__head">
+                <span class="panel__dot" style="--c: var(--yellow)"></span>
+                Drive
+              </div>
+              <div class="panel__rows">
+                <div class="row">Shared</div>
+                <div class="row">Notes</div>
+                <div class="row">Backups</div>
+                <div class="row">Archive</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section__head reveal">
+        <span class="eyebrow">Three storages, one window</span>
+        <h2>Everything in its place</h2>
+        <p class="lead">RAAM unifies the three places your files actually live — without asking you to change how you work.</p>
+      </div>
+      <div class="features">
+        <article class="card reveal">
+          <div class="card__icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </div>
+          <h3>Local files</h3>
+          <p>Browse, rename, move, and open anything on your disk with a clean GTK interface that feels native on Linux.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card__icon card__icon--blue">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.12-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.35.78 1.05.78 2.12v3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          </div>
+          <h3>GitHub repos</h3>
+          <p>Connect through your existing <code>gh</code> CLI and browse repos, branches, and files without leaving the window.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card__icon card__icon--yellow">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/><polyline points="2 8.5 12 15.5 22 8.5"/><line x1="12" y1="22" x2="12" y2="15.5"/></svg>
+          </div>
+          <h3>Google Drive</h3>
+          <p>Access Drive through your configured <code>rclone</code> remote. Credentials stay where they belong — with rclone.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="container">
+      <div class="section__head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>Set up once. Then just use it.</h2>
+        <p class="lead">RAAM leans on tools you already trust — <code>gh</code>, <code>git</code>, and <code>rclone</code> — instead of inventing new accounts or cloud gateways.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step__num">1</div>
+          <h3>Install RAAM</h3>
+          <p>Run the one-file installer. It checks dependencies, grabs what's missing, and puts everything in the right place.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step__num">2</div>
+          <h3>Connect storage</h3>
+          <p>Local works out of the box. For GitHub, log in to <code>gh</code>. For Drive, configure a remote in <code>rclone</code>.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step__num">3</div>
+          <h3>Open one window</h3>
+          <p>Launch RAAM. All three storages are there, side by side, ready to move, copy, and open files between them.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install">
+    <div class="container">
+      <div class="cta-band reveal">
+        <span class="eyebrow">Get started</span>
+        <h2>Install RAAM in under a minute</h2>
+        <p>One command. Linux-first, GTK 3, Python. No account, no telemetry, no surprises.</p>
+        <div class="install install--center">
+          <span class="install__prompt">$</span>
+          <span class="install__cmd">curl -fsSL https://raw.githubusercontent.com/raarion/raam/main/install-raam.sh | bash</span>
+          <button class="install__copy" type="button" aria-label="Copy install command">Copy</button>
+        </div>
+        <div class="hero__actions">
+          <a href="https://github.com/raarion/raam" class="btn btn--primary">
+            Star on GitHub
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a href="https://github.com/raarion/raam/issues" class="btn btn--ghost">Report an issue</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <img src="assets/logo-raam.svg" alt="" class="footer__logo">
+        <div>
+          <div class="footer__name">RAAM</div>
+          <div class="footer__tag">One room. Every storage.</div>
+        </div>
+      </div>
+      <div class="footer__cols">
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="index.html#features">Features</a></li>
+            <li><a href="index.html#how">How it works</a></li>
+            <li><a href="index.html#install">Install</a></li>
+            <li><a href="https://github.com/raarion/raam">GitHub</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer__copy">© 2026 RAAM contributors · Open source, built in the open.</div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
