@@ -11,7 +11,7 @@
 #   1. Deteksi OS + manajer paket (apt/dnf/yum/pacman/zypper/apk; macOS: brew).
 #   2. Pengecekan dependensi cerdas — sudah ada -> SKIP; belum ada -> pasang otomatis:
 #      wajib   : Python >= 3.10 (+venv/pip), GTK 3 + PyGObject, git, curl/wget, tar+gzip
-#      opsional (ditanya dulu): gh (GitHub), rclone (Google Drive), gnome-keyring
+#      opsional (ditanya dulu): libsecret (token GitHub), rclone (Google Drive), gnome-keyring
 #   3. Unduh sumber RAAM (tarball GitHub; fallback git clone) ke $PREFIX/src.
 #   4. Buat virtualenv (--system-site-packages agar gi dari distro terpakai) lalu
 #      pasang paket raam via pip (keyring & dependensi lain ikut).
@@ -83,7 +83,7 @@ Opsi:
   --bin DIR       Lokasi launcher 'raam' (default: ~/.local/bin)
   --branch NAMA   Cabang sumber di GitHub raarion/raam (default: main)
   --yes           Tanpa pertanyaan (terima semua nilai default)
-  --no-optional   Jangan tawarkan pemasangan gh/rclone/gnome-keyring
+  --no-optional   Jangan tawarkan pemasangan libsecret/rclone/gnome-keyring
   --dev           Mode editable + dependensi dev (ruff/black/mypy/pytest)
   --force         Unduh ulang sumber & pasang ulang walau sudah ada
   --uninstall     Copot RAAM (venv, sumber, launcher, ikon, entri menu)
@@ -195,7 +195,7 @@ pkgs_gtk() {
 pkgs_git()     { printf 'git'; }
 pkgs_tar()     { printf 'tar gzip'; }
 pkgs_curl()    { printf 'curl'; }
-pkgs_gh()      { case "$PM" in pacman) printf 'github-cli' ;; *) printf 'gh' ;; esac; }
+pkgs_secret()  { case "$PM" in apt) printf 'gir1.2-secret-1' ;; zypper) printf 'typelib-1_0-Secret-1' ;; brew) printf 'libsecret' ;; *) printf 'libsecret' ;; esac; }
 pkgs_rclone()  { printf 'rclone'; }
 pkgs_keyring() { case "$PM" in brew) return 0 ;; *) printf 'gnome-keyring' ;; esac; }
 
@@ -207,7 +207,7 @@ missing_pkgs_for() { # $@ = token; cetak daftar nama paket unik utk $PM
       git)          pkgs_git ;;
       tar)          pkgs_tar ;;
       curl)         pkgs_curl ;;
-      gh)           pkgs_gh ;;
+      secret)       pkgs_secret ;;
       rclone)       pkgs_rclone ;;
       keyring)      pkgs_keyring ;;
     esac
@@ -326,12 +326,12 @@ check_optional() {
     info "Lewati pengecekan opsional (--no-optional)"
     return 0
   fi
-  if command -v gh >/dev/null 2>&1; then
-    skipl "gh (GitHub CLI)"
-  elif ask "Pasang 'gh' — dipakai fitur GitHub RAAM?" y; then
-    OPT_MISSING="$OPT_MISSING gh"
+  if "${PYBIN:-python3}" -c 'import gi; gi.require_version("Secret", "1"); from gi.repository import Secret' >/dev/null 2>&1; then
+    skipl "libsecret (penyimpan token GitHub)"
+  elif ask "Pasang 'libsecret' — agar token GitHub tersimpan di keyring?" y; then
+    OPT_MISSING="$OPT_MISSING secret"
   else
-    warn "Lewati gh — fitur GitHub RAAM tidak aktif sampai gh dipasang"
+    warn "Lewati libsecret — token GitHub harus ditempel ulang setiap membuka RAAM"
   fi
   if command -v rclone >/dev/null 2>&1; then
     skipl "rclone (Google Drive)"

@@ -15,6 +15,7 @@ Ditulis ulang di atas kerangka MiniFM v3. Kode lama tersimpan di tag `legacy-v0.
 
 ### Diubah
 - GitHub memakai token dan REST API; `gh` tidak lagi dibutuhkan.
+- Installer menawarkan libsecret, bukan `gh`.
 
 ### Dihapus (belum ada penggantinya)
 - Pull request dari aplikasi, salin antar-penyimpanan, tampilan ikon.

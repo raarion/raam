@@ -39,9 +39,6 @@ xvfb-run -a python3 -m unittest discover -s tests -t .
 - `raam/core/`               konstanta dan helper
 - `raam/ui/`                 jendela, dipecah per fitur (mixin)
 
-Sudah lewat `StorageProvider`: daftar folder, baca/simpan di editor, Trash, hapus permanen.
-Masih langsung ke file lokal: preview, salin/pindah, rename, file/folder baru, arsip.
-
 ## Plugin
 
 Menu **Alat** > **Kelola plugin**. Plugin pribadi disimpan di `~/.config/raam/plugins/`.
@@ -65,7 +62,7 @@ def register(api):
 ## GitHub
 
 Dashboard > GitHub > Hubungkan (token), lalu Daftar repo. Butuh git: sudo apt install git
-Token disimpan lewat `gir1.2-secret-1` dan `gh CLI` tidak lagi dibutuhkan. Jadi agar token tersimpan,lakukan instalasi:
+`gh` CLI tidak lagi dibutuhkan. Agar token tersimpan di keyring, pasang:
 
 ```bash
 sudo apt install gir1.2-secret-1
@@ -83,10 +80,6 @@ Klik dua kali repo di Daftar repo untuk menjelajah tanpa clone (branch utama).
 Perubahan online disimpan sebagai draft di ~/.local/share/raam/drafts sampai **Kirim draft**.
 
 Draft tidak ikut terhapus saat cache dibersihkan atau saat Putuskan, dan tidak ikut ke **Simpan offline**.
-
-## Penyimpanan
-
-Menu Alat > Kelola penyimpanan: batas cache, ukuran salinan offline, dan penghapusannya.
 
 ## Draft menjadi satu commit
 
@@ -110,7 +103,6 @@ Draft Drive: `~/.local/share/raam/drafts-drive`. Dikirim satu per satu; yang gag
 - Ctrl+S menyimpan ke draft.
 - Tombol "Simpan ke…" (GitHub dan Drive): unduh ke perangkat, perbarui server, atau keduanya.
 
-Draft Drive: `~/.local/share/raam/drafts-drive`. Dikirim satu per satu; yang gagal tetap jadi draft.
 Hapus masuk Sampah Drive. Ganti nama/edit Google Docs sementara saat v0.10 ini belum didukung.
 
 ## Penyimpanan

@@ -59,10 +59,16 @@
     <p>To do its job, RAAM reads files and folders that you point it at:</p>
     <ul>
       <li><strong>Local storage</strong> — files and folders you browse through the file manager.</li>
-      <li><strong>GitHub</strong> — repository metadata and files accessed through your authenticated <code>gh</code> CLI. Credentials stay in <code>gh</code>.</li>
-      <li><strong>Google Drive</strong> — files accessed through your configured <code>rclone</code> remote. Credentials stay in <code>rclone</code>.</li>
+      <li><strong>GitHub</strong> — repository metadata and files, accessed directly through GitHub's REST API and <code>git</code> using a personal access token you provide. The token is stored in your system keyring; if no keyring is available, it is kept in memory only until the app closes.</li>
+      <li><strong>Google Drive</strong> — files accessed through your configured <code>rclone</code> remote. Drive credentials are stored by <code>rclone</code> in its own configuration file.</li>
     </ul>
-    <p>All of this processing happens locally on your device. Nothing is uploaded to us.</p>
+    <p>RAAM keeps the following data on your device:</p>
+    <ul>
+      <li><strong>Temporary cache</strong> (<code>~/.cache/raam/</code>) — copies of online files you preview or open, limited in size. You can clear it from the app; disconnecting GitHub also clears it.</li>
+      <li><strong>Drafts</strong> (<code>~/.local/share/raam/</code>) — unsent changes, including file contents. They remain until you send or discard them, even after disconnecting.</li>
+      <li><strong>Offline copies</strong> (<code>~/RAAM/github/</code>) — repositories you choose to save offline. They remain until you delete them.</li>
+    </ul>
+    <p>Processing happens on your device, and data goes only between your computer and the services you connect. Nothing is uploaded to us.</p>
 
     <h2>3. What we do not collect</h2>
     <ul>
