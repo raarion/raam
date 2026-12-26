@@ -98,6 +98,9 @@ class RcloneDrive:
     def rename(self, parent, old, new):
         self._run("moveto", self._target() + old, self._target() + new, *self._scope(parent))
 
+    def move(self, old, new):
+        self._transfer("moveto", self._target() + old, self._target() + new)
+
     def trash(self, parent, name, folder):
         self._run("purge" if folder else "deletefile", "--drive-use-trash=true",
                   self._target() + name, *self._scope(parent))

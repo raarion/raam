@@ -11,6 +11,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, GLib, Gtk
 
+from ..core import progress
 from ..core.files import human_size, is_archive, unique_path, valid_name, Cancelled, copy_stream, is_text_file, get_desktop_apps
 
 
@@ -54,20 +55,22 @@ class ActionsMixin:
 
     def _run_task(self, label, job, done=None):
         """job(cancel) berjalan di thread; dilarang menyentuh GTK di dalamnya."""
-        if self._task:
+        if self._task or self._transfer:
             return self._error("Tunggu proses yang sedang berjalan, atau tekan Batal.")
         self._cancel.clear()
         self._task = label
         self.status_label.set_text(f"{label}…")
         self.spinner.show()
         self.spinner.start()
-        self.btn_cancel.show()
+        state = progress.Progress(label)
+        state.cancel = self._cancel
+        self.activity_start(state)
 
         def finish(errors):
+            self.activity_end(state)
             self._task = None
             self.spinner.stop()
             self.spinner.hide()
-            self.btn_cancel.hide()
             if done:
                 done()
             self.refresh()
@@ -79,7 +82,8 @@ class ActionsMixin:
         def work():
             errors = []
             try:
-                errors = job(self._cancel) or []
+                with progress.bind(state):
+                    errors = job(self._cancel) or []
             except Cancelled:
                 pass
             except Exception as exc:
@@ -307,7 +311,7 @@ class ActionsMixin:
         self.refresh()
 
     def extract_archive(self, p: Path):
-        if self._task:
+        if self._task or self._transfer:
             return
         dest = unique_path(p.parent / (p.name.split(".")[0] or "hasil"))
 

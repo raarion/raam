@@ -124,3 +124,5 @@ Menu **Alat** > **Kelola penyimpanan**: batas cache, ukuran salinan offline, dan
 ## Salin antar penyimpanan
 
 Salin/Tempel atau "Kirim ke…" antara komputer, GitHub, dan Drive. Hanya menyalin, tidak menimpa; tujuan online masuk draft.
+
+Pindah: Potong/Tempel atau "Kirim ke…" + Pindahkan. Sumber dihapus (Trash/Sampah, GitHub: draft) hanya setelah tujuan terbukti utuh.

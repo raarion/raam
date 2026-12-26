@@ -1,4 +1,6 @@
 """Kirim langsung ke Drive tanpa draft, supaya file besar tidak disalin dua kali."""
+import os
+
 from . import progress
 from .copytree import free_name
 
@@ -21,5 +23,8 @@ def send_direct(job, api, parent_id):
             folders[item.rel], listings[made[0]["ID"]] = made[0]["ID"], set()
         else:
             api.upload(item.staged, parent, name)
+            made = [i for i in api.list(parent) if i["Name"] == name and not i["IsDir"]]
+            if len(made) != 1 or made[0].get("Size") != os.path.getsize(item.staged):
+                raise OSError(f"{name}: hasil unggahan tidak bisa diverifikasi.")
             sent += 1
     return sent

@@ -2,6 +2,7 @@ import mimetypes
 import os
 from pathlib import Path
 
+from . import progress
 from .config import ARCHIVE_EXTS, HOME, TEXT_EXTS
 
 
@@ -40,10 +41,20 @@ class Cancelled(Exception):
 
 
 def copy_stream(fin, fout, cancel):
+    name = os.path.basename(str(getattr(fin, "name", "")))
+    try:
+        total = os.fstat(fin.fileno()).st_size
+    except (OSError, AttributeError, ValueError):
+        total = 0  # anggota arsip: ukuran tidak diketahui
+    done = 0
     while chunk := fin.read(1024 * 1024):
         if cancel.is_set():
             raise Cancelled
         fout.write(chunk)
+        done += len(chunk)
+        state = progress.current()
+        if state:
+            state.detail, state.fraction = name, min(done / total, 1.0) if total else None
 
 
 def is_text_file(path: Path) -> bool:

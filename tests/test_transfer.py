@@ -50,11 +50,12 @@ class BigFileTest(unittest.TestCase):
             copytree.check_space(self.root, 1 << 60)
 
     def test_direct_send_never_overwrites(self):
-        uploaded = []
+        uploaded, big = [], self.big
 
         class Api:
             def list(self, parent):
-                return [{"Name": "besar.bin", "ID": "x", "IsDir": False}]
+                return [{"Name": n, "ID": n, "IsDir": False, "Size": 1 if n == "besar.bin" else os.path.getsize(big)}
+                        for n in ["besar.bin", *uploaded]]
 
             def upload(self, local, parent, name):
                 uploaded.append(name)

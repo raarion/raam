@@ -27,7 +27,8 @@ class DriveMixin:
         self.drive_label.show()
         self.drivebar.pack_start(self.drive_label, True, True, 4)
         for text, cb in (("Kirim draft", self.drive_send), ("Tinjau draft", self.drive_review),
-                         ("Unggah", self.choose_upload), ("Unduh", self.download_selected),
+                         ("Unggah", self.choose_upload), ("Unggah folder", self.choose_folder_upload),
+                         ("Unduh", self.download_selected),
                          ("Segarkan", self.reload_online), ("Dashboard", lambda: self.show_view("dashboard"))):
             button = Gtk.Button(label=text)
             button.connect("clicked", lambda _b, c=cb: c())
@@ -116,6 +117,7 @@ class DriveMixin:
             view.get_selection().select_path(hit[0])
         menu = Gtk.Menu()
         for text, cb in (("Salin", lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
+                         ("Potong", lambda: self.set_clipboard(self.get_selected_paths(), "cut")),
                          ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
                          ("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
                          ("Hapus", lambda: self.delete_permanently(self.get_selected_paths())),

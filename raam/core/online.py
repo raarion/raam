@@ -204,6 +204,21 @@ class OnlineGitHub(StorageProvider):
         self.drafts.save()
         return target
 
+    def move(self, path, folder):
+        """Pindah antar folder dalam satu repo (draft, tanpa mengunduh isi)."""
+        repo, sub = self._target(path)
+        dest = self.split(folder)[1]
+        if dest == sub or dest.startswith(sub + "/"):
+            raise OSError("Folder tidak bisa dipindahkan ke dalam dirinya sendiri.")
+        name = sub.rsplit("/", 1)[-1]
+        new = f"{dest}/{name}" if dest else name
+        if self._exists(f"{folder}/{name}"):
+            raise FileExistsError(f"{name} sudah ada di tujuan.")
+        for old, (sha, _size, mode, kind) in self._under(repo, sub).items():
+            self._stage(repo, new + old[len(sub):], sha, mode, kind)
+            self._stage(repo, old, None, mode, kind)
+        self.drafts.save()
+
     def send(self, repo, message, paths=None):
         """Dipanggil dari thread latar. paths=None berarti semua draft repo."""
         def read_blob(sha):

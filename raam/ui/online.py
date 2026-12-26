@@ -30,7 +30,8 @@ class OnlineMixin:
         self.online_label.show()
         self.onlinebar.pack_start(self.online_label, True, True, 4)
         for label, cb in (("Kirim draft", self.send_drafts), ("Tinjau draft", self.review_drafts),
-                          ("Unggah", self.choose_upload), ("Unduh", self.download_selected),
+                          ("Unggah", self.choose_upload), ("Unggah folder", self.choose_folder_upload),
+                          ("Unduh", self.download_selected),
                           ("Simpan offline", self.save_offline), ("Segarkan", self.reload_online),
                           ("Daftar repo", self.show_repos)):
             button = Gtk.Button(label=label)
@@ -166,7 +167,8 @@ class OnlineMixin:
             view.get_selection().select_path(hit[0])
         menu = Gtk.Menu()
         for label, cb in (("Salin", lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
-                          ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
+                          ("Potong", lambda: self.set_clipboard(self.get_selected_paths(), "cut")),
+                         ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
                           ("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
                           ("Hapus", lambda: self.delete_permanently(self.get_selected_paths())),
                           ("Folder baru…", self.new_folder), ("File baru…", self.new_file),
@@ -203,6 +205,15 @@ class OnlineMixin:
             return self.delete_permanently(paths)
         super().move_to_trash(paths)
 
+
+    def choose_folder_upload(self):
+        chooser = Gtk.FileChooserNative(title="Unggah folder", transient_for=self,
+                                        action=Gtk.FileChooserAction.SELECT_FOLDER)
+        chooser.set_select_multiple(True)
+        folders = chooser.get_filenames() if chooser.run() == Gtk.ResponseType.ACCEPT else []
+        chooser.destroy()
+        if folders:
+            self.upload([Path(f) for f in folders])
 
     def choose_upload(self):
         chooser = Gtk.FileChooserNative(title="Unggah file", transient_for=self)
@@ -296,7 +307,8 @@ class OnlineMixin:
             self._reset_editor()
             self.browse_online(repo)
 
-        self.background(lambda: self.online.send(repo, message), done, finish)
+        self.run_transfer("Mengirim ke GitHub", lambda: self.online.send(repo, message), done, finish,
+                          cancellable=False)
 
     def save_editor_file(self):
         super().save_editor_file()
@@ -396,4 +408,4 @@ class OnlineMixin:
             self.online.sending = False
             self.refresh()
 
-        self.background(job, finish, finish)
+        self.run_transfer("Memperbarui GitHub", job, finish, finish, cancellable=False)

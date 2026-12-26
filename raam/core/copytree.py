@@ -34,6 +34,7 @@ class Item:
     is_dir: bool
     size: int = 0
     staged: str = ""
+    target: str = ""
 
 
 @dataclass
@@ -96,7 +97,7 @@ def plan(storage, online, sources, dest):
 def stage(job, online, folder):
     """Pastikan setiap file tersedia di disk. File online disalin ke folder sementara."""
     for number, item in enumerate(job.files):
-        progress.step(f"({number + 1}/{len(job.files)}) {item.rel[-1]}")
+        progress.step(f"({number + 1}/{len(job.files)}) {item.rel[-1]}", number / len(job.files))
         if not is_online(item.source):
             item.staged = item.source
             continue
@@ -127,6 +128,7 @@ def write_local(job, dest):
         if len(item.rel) == 1:
             roots[item.rel[0]] = unique_path(Path(dest) / item.rel[0]).name
         target = Path(dest).joinpath(*_renamed(item.rel, roots))
+        item.target = str(target)
         if item.is_dir:
             target.mkdir()
         else:
@@ -156,7 +158,7 @@ def write_online(job, provider, dest, needs_dirs):
         try:
             if len(item.rel) == 1:
                 roots[item.rel[0]] = free_name(item.rel[0], exists)
-            target = "/".join((dest, *_renamed(item.rel, roots)))
+            target = item.target = "/".join((dest, *_renamed(item.rel, roots)))
             if not item.is_dir:
                 limit = limit_for(dest)
                 if os.path.getsize(item.staged) > limit:

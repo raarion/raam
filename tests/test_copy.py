@@ -82,7 +82,11 @@ class CrossCopyTest(unittest.TestCase):
         self.assertTrue((src / "a.txt").exists())
 
         sent = []
-        w.drive.api.upload = lambda local, parent, name: sent.append(name)
+        sizes = {}
+        w.drive.api.upload = lambda local, parent, name: (sent.append(name),
+                                                          sizes.update({name: os.path.getsize(local)}))
+        w.drive.api.list = lambda parent="", hashes=False: [
+            {"ID": n, "Name": n, "IsDir": False, "Size": s, "ModTime": "1"} for n, s in sizes.items()]
         w._ask_copy = lambda text, job, dest: setattr(job, "draft", False) or True
         before = len(w.drive.pending)
         w.cross_copy([src / "a.txt"], Path("/@drive"))  # kirim langsung
@@ -94,7 +98,7 @@ class CrossCopyTest(unittest.TestCase):
         w.set_clipboard([Path("/@drive/proyek")], "cut")
         w.cross_copy([Path("/@drive/proyek")], Path("/@drive/proyek/sub"))
         self.pump(w)
-        self.assertEqual(len(errors), 2)
+        self.assertEqual(len(errors), 1)  # ke dalam dirinya sendiri
 
 
 if __name__ == "__main__":
