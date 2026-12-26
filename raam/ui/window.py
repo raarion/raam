@@ -1,0 +1,91 @@
+
+from gi.repository import Gdk, GLib, Gtk
+
+from ..core.config import HOME
+
+from ..core.plugins import PluginManager
+from .layout import LayoutMixin
+from .appearance import AppearanceMixin
+from .navigation import NavigationMixin
+from .preview import PreviewMixin
+from .editor import EditorMixin
+from .actions import ActionsMixin
+from .dialogs import DialogsMixin
+from .menubar import MenubarMixin
+from .plugin_dialog import PluginDialogMixin
+from .dnd import DndMixin
+from .dashboard import DashboardMixin
+from .git import GitMixin
+from .online import OnlineMixin
+from .manage import ManageMixin
+from .drive import DriveMixin
+
+
+class RaamWindow(ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="RAAM")
+        self.set_default_size(1240, 740)
+        self.get_style_context().add_class("minifm-window")
+
+        self.plugins = PluginManager()
+        self.plugins.load()
+        self.storage = self.plugins.providers["local"]
+        self._setup_online()
+        self.current_path = HOME
+        self.history = [HOME]
+        self.hist_idx = 0
+        self.show_hidden = False
+        self.clipboard = None
+        self.clipboard_mode = None  # "copy" | "cut"
+        self.sort_col = 2  # 2 = name
+        self.sort_order = Gtk.SortType.ASCENDING
+        self.bookmarks = self.load_bookmarks()
+        self.editor_file = None
+        self.editor_dirty = False
+
+        self._apply_css()
+        self._build_ui()
+        self._build_menubar()
+        self._setup_dnd()
+        self._setup_views()
+        self._build_gitbar()
+        self._build_onlinebar()
+        # Widget GTK3 tersembunyi secara default; present() saja tidak menampilkannya
+        for button in self.get_titlebar().get_children():
+            self._icon_fallback(button)
+        self.get_titlebar().show_all()
+        self.get_child().show_all()
+        self.preview_stack.set_visible_child_name("info")
+        self.views.show_all()
+        self._bind_shortcuts()
+        self.navigate(HOME)
+        self.show_view("dashboard")
+        self.restore_github()
+        if self.plugins.errors:
+            GLib.idle_add(lambda: self._error("\n".join(self.plugins.errors)) or False)
+
+    def _on_delete_window(self, *_):
+        if self._busy:
+            self._error("Proses GitHub masih berjalan, tunggu selesai.")
+            return True
+        if self._task:
+            self._error("Proses masih berjalan. Tekan Batal atau tunggu selesai.")
+            return True
+        return not self._resolve_unsaved()  # True = batal menutup
+
+    def _bind_shortcuts(self):
+        accel = Gtk.AccelGroup()
+        self.add_accel_group(accel)
+
+        def bind(key, mask, cb):
+            accel.connect(key, mask, Gtk.AccelFlags.VISIBLE, lambda *_: (self.in_local() or cb == self.close) and cb() or True)
+
+        bind(Gdk.KEY_h, Gdk.ModifierType.CONTROL_MASK, self.toggle_hidden)
+        bind(Gdk.KEY_s, Gdk.ModifierType.CONTROL_MASK, self.save_editor_file)
+        bind(Gdk.KEY_l, Gdk.ModifierType.CONTROL_MASK, lambda: self.path_entry.grab_focus())
+        bind(Gdk.KEY_f, Gdk.ModifierType.CONTROL_MASK, lambda: self.search_entry.grab_focus())
+        accel.connect(Gdk.KEY_d, Gdk.ModifierType.CONTROL_MASK, Gtk.AccelFlags.VISIBLE,
+                      lambda *_: self.show_view("dashboard") or True)
+        bind(Gdk.KEY_q, Gdk.ModifierType.CONTROL_MASK, self.close)
+        bind(Gdk.KEY_F5, 0, self.refresh)
+        bind(Gdk.KEY_F2, 0, self.rename_selected)

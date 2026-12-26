@@ -1,0 +1,236 @@
+import os
+from datetime import datetime
+from pathlib import Path
+
+from gi.repository import Gio, GLib, Gtk
+
+from ..core.config import HOME, BOOKMARK_FILE
+from ..core.online import is_online
+from ..core.files import human_size
+
+
+class NavigationMixin:
+    def load_bookmarks(self):
+        if BOOKMARK_FILE.exists():
+            lines = [
+                l.strip()
+                for l in BOOKMARK_FILE.read_text(errors="ignore").splitlines()
+                if l.strip() and os.path.exists(l.strip())
+            ]
+            if lines:
+                return lines
+        defaults = [
+            HOME,
+            HOME / "Dokumen",
+            HOME / "Documents",
+            HOME / "Unduhan",
+            HOME / "Downloads",
+            HOME / "Gambar",
+            HOME / "Pictures",
+            HOME / "Musik",
+            HOME / "Video",
+        ]
+        seen = []
+        for p in defaults:
+            s = str(p)
+            if p.exists() and s not in seen:
+                seen.append(s)
+        return seen or [str(HOME)]
+
+    def save_bookmarks(self):
+        BOOKMARK_FILE.write_text("\n".join(self.bookmarks) + "\n")
+
+    def refresh_bookmarks(self):
+        self.bookmark_store.clear()
+        for b in self.bookmarks:
+            p = Path(b)
+            label = "Home" if p == HOME else (p.name or str(p))
+            icons = {"Home": "user-home", "Dokumen": "folder-documents", "Documents": "folder-documents",
+                     "Unduhan": "folder-download", "Downloads": "folder-download", "Gambar": "folder-pictures",
+                     "Pictures": "folder-pictures", "Musik": "folder-music", "Video": "folder-videos"}
+            self.bookmark_store.append([icons.get(label, "folder") + "-symbolic", "  " + label])
+
+    def _on_bookmark_activated(self, view, path, col):
+        idx = path.get_indices()[0]
+        if 0 <= idx < len(self.bookmarks):
+            self.navigate(Path(self.bookmarks[idx]))
+
+    def add_bookmark(self):
+        p = str(self.current_path)
+        if p not in self.bookmarks:
+            self.bookmarks.append(p)
+            self.save_bookmarks()
+            self.refresh_bookmarks()
+
+    def remove_bookmark(self):
+        model, it = self.bookmark_view.get_selection().get_selected()
+        if it:
+            idx = model.get_path(it).get_indices()[0]
+            del self.bookmarks[idx]
+            self.save_bookmarks()
+            self.refresh_bookmarks()
+
+    def _watch_folder(self):
+        if getattr(self, "_monitor", None):
+            self._monitor.cancel()
+            self._monitor = None
+        if is_online(self.current_path) or "local" not in self.storage.capabilities:
+            return  # penyedia jarak jauh disegarkan manual
+        try:
+            self._monitor = Gio.File.new_for_path(str(self.current_path)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            self._monitor.connect("changed", self._schedule_refresh)
+        except GLib.Error:
+            self._monitor = None
+
+    def _schedule_refresh(self, *_):
+        if not getattr(self, "_pending", 0):
+            self._pending = GLib.timeout_add(400, self._auto_refresh)
+
+    def _auto_refresh(self):
+        self._pending = 0
+        self.refresh()
+        return False
+
+    def _on_toggle_hidden(self, btn):
+        self.show_hidden = btn.get_active()
+        self.refresh()
+
+    def toggle_hidden(self):
+        self.btn_hidden.set_active(not self.btn_hidden.get_active())
+
+    def _on_toggle_inspector(self, btn):
+        self.inspector_box.set_visible(btn.get_active())
+
+    def _on_sort_changed(self, store):
+        col, order = store.get_sort_column_id()
+        if col is not None:
+            self.sort_col = col
+            self.sort_order = order
+
+    def navigate(self, target: Path):
+        try:
+            resolved = Path(self.storage.normalize(str(target)))
+            if not self.storage.is_dir(str(resolved)):
+                self._error(f"Bukan folder: {resolved}")
+                return
+            self.current_path = resolved
+            self.path_entry.set_text(str(resolved))
+            if self.history[self.hist_idx] != resolved:
+                self.history = self.history[: self.hist_idx + 1] + [resolved]
+                self.hist_idx = len(self.history) - 1
+            self._update_nav_buttons()
+            self.refresh()
+        except Exception as exc:
+            self._error(str(exc))
+
+    def _update_nav_buttons(self):
+        self.btn_back.set_sensitive(self.hist_idx > 0)
+        self.btn_fwd.set_sensitive(self.hist_idx < len(self.history) - 1)
+        self.btn_up.set_sensitive(self.current_path.parent != self.current_path)
+
+    def go_back(self):
+        if self.hist_idx > 0:
+            self.hist_idx -= 1
+            self.current_path = self.history[self.hist_idx]
+            self.path_entry.set_text(str(self.current_path))
+            self._update_nav_buttons()
+            self.refresh()
+
+    def go_forward(self):
+        if self.hist_idx < len(self.history) - 1:
+            self.hist_idx += 1
+            self.current_path = self.history[self.hist_idx]
+            self.path_entry.set_text(str(self.current_path))
+            self._update_nav_buttons()
+            self.refresh()
+
+    def go_up(self):
+        if self.current_path.parent != self.current_path:
+            self.navigate(self.current_path.parent)
+
+    def refresh(self):
+        keep = set(self.get_selected_paths())
+        self._watch_folder()
+        self.file_store.set_sort_column_id(-2, Gtk.SortType.ASCENDING)
+        self.file_store.clear()
+
+        try:
+            entries = self.storage.list(str(self.current_path))
+        except PermissionError:
+            self.status_label.set_text(f"Permission denied: {self.current_path}")
+            return
+
+        query = self.search_entry.get_text().strip().lower()
+        rows = []
+        for entry in entries:
+            name = entry.name
+            if not self.show_hidden and name.startswith("."):
+                continue
+            if query and query not in name.lower():
+                continue
+            is_dir = entry.is_dir
+            icon = self._icon_for(Path(entry.path), is_dir)
+            size_raw = -1.0 if is_dir else float(entry.size)
+            size_str = "Folder" if is_dir else human_size(entry.size) if entry.size >= 0 else "-"
+            date_str = datetime.fromtimestamp(entry.mtime).strftime("%Y-%m-%d %H:%M") if entry.mtime else "-"
+            type_str = "Folder" if is_dir else (Path(name).suffix.lstrip(".").upper() or "File")
+            rows.append((icon, is_dir, name, size_str, size_raw, date_str, float(entry.mtime), type_str, entry.path))
+
+        # Folders first, then sort column
+        rev = self.sort_order == Gtk.SortType.DESCENDING
+        def key_fn(r):
+            dir_rank = 0 if r[1] else 1
+            if self.sort_col == 4:
+                val = r[4]
+            elif self.sort_col == 6:
+                val = r[6]
+            elif self.sort_col == 7:
+                val = r[7].lower()
+            else:
+                val = r[2].lower()
+            return (dir_rank, val)
+
+        rows.sort(key=key_fn, reverse=rev)
+        for r in rows:
+            self.file_store.append(list(r))
+
+        self.file_store.set_sort_column_id(self.sort_col, self.sort_order)
+        for row in self.file_store:
+            if Path(row[8]) in keep:
+                self.file_view.get_selection().select_iter(row.iter)
+        self.empty_label.set_text("Tidak ada yang cocok dengan filter" if query else "Folder ini masih kosong")
+        self.empty_label.set_visible(not rows)
+        clip_txt = f" | Clip: {self.clipboard_mode} ({len(self.clipboard)})" if self.clipboard else ""
+        if not self._task:
+         self.status_label.set_text(
+            f"{len(rows)} item  •  {self.current_path}  •  Hidden: {'ON' if self.show_hidden else 'OFF'}{clip_txt}"
+        )
+
+    @staticmethod
+    def _icon_for(path: Path, is_dir: bool) -> str:
+        if is_dir:
+            return "folder"
+        try:
+            ctype, _ = Gio.content_type_guess(str(path), None)
+            icon = Gio.content_type_get_icon(ctype)
+            names = icon.get_names() if hasattr(icon, "get_names") else []
+            for n in names:
+                if Gtk.IconTheme.get_default().has_icon(n):
+                    return n
+        except Exception:
+            pass
+        return "text-x-generic-symbolic"
+
+    def get_selected_paths(self):
+        model, paths = self.file_view.get_selection().get_selected_rows()
+        return [Path(model[p][8]) for p in paths]
+
+    def _on_selection_changed(self, selection):
+        selected = self.get_selected_paths()
+        if not selected:
+            self.insp_title.set_text(self.current_path.name or "/")
+            self.preview_meta.set_text(f"Folder  •  {self.current_path}")
+            self.preview_stack.set_visible_child_name("info")
+            self.preview_fallback.set_text("Pilih file untuk melihat pratinjau atau mengedit teks.")
+            return
+        self.update_preview(selected[0])

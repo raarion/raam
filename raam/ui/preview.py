@@ -1,102 +1,140 @@
-"""Panel pratinjau text/image (RAAM.md §7.3; KONTRAK-DESAIN §4 motion)."""
+import mimetypes
+import shutil
+import stat
+import subprocess
+import tarfile
+import zipfile
+from datetime import datetime
+from pathlib import Path
 
-from __future__ import annotations
+from gi.repository import GdkPixbuf
 
-import gi
-
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
-
-from raam.core.errors import RaamError
+from ..core.config import IMAGE_EXTS, MAX_PREVIEW_BYTES
+from ..core.files import human_size, is_archive, is_text_file
 
 
-class PreviewPanel(Gtk.Box):
-    """Panel kanan via Gtk.Revealer: entrance/exit 200ms (tabel §4)."""
-
-    def __init__(self, ctx, on_error) -> None:  # type: ignore[no-untyped-def]
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self._ctx = ctx
-        self._on_error = on_error
-
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        self.title = Gtk.Label(label="Pratinjau", xalign=0.0)
-        self.title.get_style_context().add_class("raam-card-title")
-        header.pack_start(self.title, True, True, 0)
-        btn_close = Gtk.Button(label="Tutup")
-        btn_close.set_tooltip_text("Tutup pratinjau")
-        btn_close.connect("clicked", lambda _b: self.hide_preview())
-        header.pack_start(btn_close, False, False, 0)
-        self.pack_start(header, False, False, 0)
-
-        self._stack = Gtk.Stack()
-        self._stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        self._stack.set_transition_duration(200)  # peralihan tab ≤ 300ms
-
-        self._scrolled_text = Gtk.ScrolledWindow()
-        self._scrolled_text.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        self._text = Gtk.TextView()
-        self._text.set_editable(False)
-        self._text.set_cursor_visible(False)
-        self._text.set_monospace(True)
-        self._text.set_left_margin(8)
-        self._text.set_right_margin(8)
-        self._scrolled_text.add(self._text)
-
-        self._image = Gtk.Image()
-        self._empty = Gtk.Label(
-            label="Pilih berkas untuk pratinjau\n(teks atau gambar)",
-            justify=Gtk.Justification.CENTER,
-        )
-
-        self._stack.add_named(self._empty, "empty")
-        self._stack.add_named(self._scrolled_text, "text")
-        self._stack.add_named(self._image, "image")
-        self.pack_start(self._stack, True, True, 0)
-        self.get_style_context().add_class("raam-preview")
-
-        self._revealer_host: Gtk.Revealer | None = None
-
-    def attach_revealer(self) -> Gtk.Revealer:
-        """Bungkus panel ke Revealer (dipanggil sekali oleh pemilik)."""
-        revealer = Gtk.Revealer()
-        revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_LEFT)
-        revealer.set_transition_duration(200)  # entrance/exit 150-250ms
-        revealer.add(self)
-        self._revealer_host = revealer
-        return revealer
-
-    def show_entry(self, path: str, mime: str | None) -> None:
-        """Render pratinjau pakai plugin PreviewProvider dari registry."""
-        provider = self._ctx.registry.preview_for(path, mime or "")
-        if provider is None:
-            self.title.set_text("Pratinjau tidak tersedia")
-            self._stack.set_visible_child(self._empty)
-            self._open_revealer(True)
-            return
-        self.title.set_text(path.rsplit("/", 1)[-1] or path)
+class PreviewMixin:
+    def update_preview(self, path: Path):
+        self.insp_title.set_text(path.name)
         try:
-            widget = provider.render(path)
-        except RaamError as exc:
-            self._on_error(exc)
+            st = self.storage.stat(str(path))
+        except OSError as exc:
+            self.preview_meta.set_text(str(exc))
+            self.preview_stack.set_visible_child_name("info")
             return
-        # satu widget teks/gambar dipakai bergantian
-        if isinstance(widget, Gtk.Image):
-            self._image.clear()
-            self._image.set_from_pixbuf(widget.get_pixbuf() if widget.get_pixbuf() else None)
-            self._stack.set_visible_child(self._image)
-        elif isinstance(widget, Gtk.TextView):
-            src = widget.get_buffer()
-            start, end = src.get_bounds()
-            self._text.get_buffer().set_text(src.get_text(start, end, True))
-            self._stack.set_visible_child(self._scrolled_text)
-        else:
-            self._stack.set_visible_child(self._empty)
-        self._open_revealer(True)
 
-    def hide_preview(self) -> None:
-        """Tutup panel."""
-        self._open_revealer(False)
+        mime, _ = mimetypes.guess_type(str(path))
+        mtime = datetime.fromtimestamp(st.mtime).strftime("%Y-%m-%d %H:%M")
+        mode = oct(st.mode)[-3:] if st.mode else "-"
 
-    def _open_revealer(self, show: bool) -> None:
-        if self._revealer_host is not None:
-            self._revealer_host.set_reveal_child(show)
+        if st.is_dir:
+            try:
+                count = len(self.storage.list(str(path)))
+            except OSError:
+                count = 0
+            self.preview_meta.set_text(f"Folder  •  {count} item  •  {mtime}  •  {mode}")
+            self.preview_stack.set_visible_child_name("info")
+            self.preview_fallback.set_text(str(path))
+            return
+
+        if st.mode and not stat.S_ISREG(st.mode):
+            self.preview_stack.set_visible_child_name("info")
+            self.preview_fallback.set_text("File khusus (pipe/socket/device), tidak dipratinjau.")
+            return
+
+        try:  # isi dibaca dari salinan di disk; untuk file lokal = file itu sendiri
+            local = Path(self.storage.fetch(str(path)))
+        except OSError as exc:
+            self.preview_fallback.set_text(str(exc))
+            self.preview_stack.set_visible_child_name("info")
+            return
+
+        size_str = human_size(st.size) if st.size >= 0 else "-"
+        self.preview_meta.set_text(f"{mime or 'application/octet-stream'}  •  {size_str}  •  {mtime}  •  {mode}")
+
+        # 1. Image
+        if path.suffix.lower() in IMAGE_EXTS or (mime and mime.startswith("image/")):
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(local), 460, 420, True)
+                self.preview_image.set_from_pixbuf(pixbuf)
+                self.preview_stack.set_visible_child_name("image")
+                return
+            except Exception as exc:
+                self.preview_buf.set_text(f"Gagal memuat gambar: {exc}")
+                self.preview_stack.set_visible_child_name("text")
+                return
+
+        # 2. Archive
+        if is_archive(path):
+            listing = self._archive_listing(local)
+            if listing is not None:
+                self.preview_buf.set_text(listing)
+                self.preview_stack.set_visible_child_name("text")
+                return
+
+        # 3. Text / Editable
+        if is_text_file(local):
+            try:
+                with open(local, "rb") as fh:
+                    raw = fh.read(MAX_PREVIEW_BYTES)
+                text = raw.decode("utf-8", errors="replace").replace("\0", "�")
+                if st.size > MAX_PREVIEW_BYTES:
+                    text += f"\n\n[Dipangkas: menampilkan {human_size(MAX_PREVIEW_BYTES)} dari {size_str}]"
+                self.preview_buf.set_text(text)
+                self.preview_stack.set_visible_child_name("text")
+                self._load_into_editor(path, st.size)
+                return
+            except Exception as exc:
+                self.preview_buf.set_text(f"Gagal membaca teks: {exc}")
+                self.preview_stack.set_visible_child_name("text")
+                return
+
+        # 4. Media / PDF / Binary metadata + hex
+        extras = []
+        if mime and mime.startswith(("audio/", "video/")) and shutil.which("ffprobe"):
+            try:
+                r = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_format", str(local)],
+                    capture_output=True, text=True, timeout=3,
+                )
+                if r.returncode == 0 and r.stdout.strip():
+                    extras.append(r.stdout.strip()[:1200])
+            except Exception:
+                pass
+        elif path.suffix.lower() == ".pdf" and shutil.which("pdfinfo"):
+            try:
+                r = subprocess.run(["pdfinfo", str(local)], capture_output=True, text=True, timeout=3)
+                if r.returncode == 0 and r.stdout.strip():
+                    extras.append(r.stdout.strip())
+            except Exception:
+                pass
+
+        try:
+            with open(local, "rb") as fh:
+                chunk = fh.read(256)
+            hex_lines = []
+            for off in range(0, len(chunk), 16):
+                part = chunk[off : off + 16]
+                hex_part = " ".join(f"{b:02x}" for b in part)
+                asc_part = "".join(chr(b) if 32 <= b < 127 else "." for b in part)
+                hex_lines.append(f"{off:04x}  {hex_part:<47}  {asc_part}")
+            body = "\n\n".join(extras + ["HEX HEADER\n" + "\n".join(hex_lines)])
+        except Exception as exc:
+            body = str(exc)
+
+        self.preview_buf.set_text(body)
+        self.preview_stack.set_visible_child_name("text")
+
+    def _archive_listing(self, path: Path):
+        try:
+            if path.suffix.lower() == ".zip":
+                with zipfile.ZipFile(path) as zf:
+                    names = zf.namelist()[:300]
+                return f"ZIP ({len(names)} entri ditampilkan):\n\n" + "\n".join(names)
+            if path.name.lower().endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz")):
+                with tarfile.open(path) as tf:
+                    names = [m.name for m in tf.getmembers()[:300]]
+                return f"TAR ({len(names)} entri ditampilkan):\n\n" + "\n".join(names)
+        except Exception as exc:
+            return f"Gagal membaca arsip: {exc}"
+        return None

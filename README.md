@@ -1,55 +1,123 @@
 # RAAM
 
-> File manager & hub lintas penyimpanan — lokal, GitHub, Google Drive. *One room. Every storage.*
+> File manager & hub penyimpanan: lokal, GitHub, Google Drive.
+> *One room. Every storage.*
 
-Aplikasi desktop **Python 3 + GTK 3 (PyGObject)** untuk mengelola berkas di tiga dunia penyimpanan dari satu jendela: disk lokal, repositori GitHub (via `gh` + `git`), dan Google Drive (via `rclone`). Dibangun dengan urutan prioritas **Aman → Benar → Cepat → Ramping → Indah** (§18 `RAAM.md`).
+---
 
-## Status
+Python 3 + GTK 3, berbasis plugin.
 
-**Fase 0–3 selesai** — inti + lokal, GitHub penuh, Google Drive + draft/staged sudah ter-merge ke `main`. Fase 4 dipecah menjadi dua bagian mandiri: **4a — Polish + installer** (berjalan) dan **4b — Rilis** (packaging + changelog; ditunda sampai 4a tuntas).
+Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
-## Pemasangan cepat (installer satu berkas)
-
-Jalankan langsung dari terminal — tanpa clone/unduh manual:
+## Pemasangan
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/raarion/raam/main/install-raam.sh -o install-raam.sh
 bash install-raam.sh
 ```
 
-Installer melakukan pengecekan dependensi **cerdas**: yang sudah ada dilewati, yang belum ada dipasang otomatis (Python ≥ 3.10 + venv, GTK 3 + PyGObject, git, curl/wget; `gh`, `rclone`, `gnome-keyring` opsional — ditanya dulu). Ia juga yang mengatur, membuat, dan menyalin/mengunduh semua file & folder ke lokasi tepat: sumber → `~/.local/share/raam/src`, virtualenv → `~/.local/share/raam/venv`, launcher → `~/.local/bin/raam`, ikon + entri menu `RAAM.desktop`. Idempoten: boleh dijalankan ulang; `bash install-raam.sh --uninstall` untuk mencopot.
+Dibutuhkan juga: `git`, `gir1.2-secret-1` (menyimpan token), `rclone` (Google Drive).
+`gh CLI` tidak lagi dibutuhkan — GitHub sekarang diakses langsung lewat `token` dan `REST API`.
 
-Opsi: `--yes` (tanpa pertanyaan) · `--no-optional` · `--branch NAMA` · `--prefix DIR` / `--bin DIR` · `--dev` · `--force`.
+## Pengembangan
 
-## Dokumen proyek
 
-| Dokumen | Isi |
-|---|---|
-| [`RENCANA-RAAM.md`](RENCANA-RAAM.md) | Rencana pengembangan v1.0: keputusan terkunci, prinsip kerja, roadmap 4 fase + gate, risiko |
-| [`docs/KONTRAK-DESAIN.md`](docs/KONTRAK-DESAIN.md) | Kontrak desain UI GTK (adaptasi skill AntiSlopUI): token warna, tipografi, motion, layout anti-monotoni, checklist audit |
-| [`install-raam.sh`](install-raam.sh) | Pemasang satu berkas: cek dependensi pintar (skip/pasang otomatis), pasang launcher + ikon + entri menu |
-| [`scripts/raam-env-check.sh`](scripts/raam-env-check.sh) | Cek kesiapan lingkungan mesin pengembang: Python, GTK 3, git, gh, rclone, keyring |
+Jalankan dari folder ini:
 
-Brief lengkap proyek (`RAAM.md`, §1–§18: fitur, arsitektur, kontrak keamanan, Definition of Done) disimpan oleh pemilik dan menjadi sumber kebenaran fungsional & keamanan.
+```bash
+python3 -m raam
+```
 
-## Roadmap singkat
+Uji:
 
-| Fase | Isi | Gate utama |
-|---|---|---|
-| 0 — Persiapan | scaffolding `pyproject.toml`, CI (ruff/black/mypy/pytest/pip-audit), pre-commit, LICENSE GPL-3.0 | CI hijau pada commit pertama |
-| 1 — Inti + Lokal | MainWindow, dashboard kartu, `LocalProvider`, `MetadataCache` (sqlite), `AsyncRunner`, kontrak plugin | coverage core ≥ 60%, smoke xvfb, folder 10k+ file responsif |
-| 2 — GitHub | keyring, `GithubProvider` via `gh`+`git`, dialog repo/clone/commit/PR/branch | token tak pernah muncul di log/UI/config (`test_security.py`) |
-| 3 — Drive + draft/staged | `GDriveProvider`, `DraftQueue`, tombol **Sinkron**, cross-provider copy via staging cache | queue crash-resume, staging cache auto-cleanup |
-| 4a — Polish + installer | `install-raam.sh` (dependensi pintar, idempoten), error manusiawi 20+ failure mode, plugin bawaan, `SECURITY.md` | installer teruji di mesin pemilik + CI hijau |
-| 4b — Rilis (menyusul) | packaging Flatpak/deb/AppImage, changelog v1.0.0 | checklist rilis §11.5 + DoD §15 (12 poin) |
+```bash
+xvfb-run -a python3 -m unittest discover -s tests -t .
+```
 
-## Lingkungan target
+- `raam/core/storage.py`     kontrak StorageProvider
+- `raam/plugins/local_fs.py` penyedia file sistem
+- `raam/core/`               konstanta dan helper
+- `raam/ui/`                 jendela, dipecah per fitur (mixin)
 
-- Ubuntu/Debian + GNOME
-- Python ≥ 3.10 · GTK 3 + PyGObject · git ≥ 2.23 · gh ≥ 2.0 · rclone ≥ 1.60
-- Pasang sekali jalan aplikasi + dependensi: `bash install-raam.sh` (sudah ada → dilewati)
-- Verifikasi di mesinmu: `bash scripts/raam-env-check.sh` (aman dijalankan berulang, tidak mengubah sistem)
+## Plugin
 
-## Lisensi
+Menu **Alat** > **Kelola plugin**. Plugin pribadi disimpan di `~/.config/raam/plugins/`.
 
-GPL-3.0 — ditambahkan saat Fase 0.
+### Contoh plugin
+
+```python
+PLUGIN = {
+    "id": "hitung",
+    "name": "Hitung pilihan",
+    "description": "Jumlah item terpilih.",
+}
+
+def register(api):
+    api.add_action(
+        "Hitung pilihan",
+        lambda window, paths: window.status_label.set_text(f"{len(paths)} item"),
+    )
+```
+
+## GitHub
+
+Dashboard > GitHub > Hubungkan (token), lalu Daftar repo. Butuh git: sudo apt install git
+`gh` CLI tidak lagi dibutuhkan. Agar token tersimpan di keyring, pasang:
+
+```bash
+sudo apt install gir1.2-secret-1
+```
+
+Repo diunduh ke `~/RAAM/github/pemilik/repo` dan dibuka di panel file biasa.
+Perubahan baru sampai ke GitHub setelah tombol Sinkronkan ditekan.
+
+## GitHub online (v0.6+)
+
+Klik dua kali repo di Daftar repo untuk menjelajah tanpa clone (branch utama).
+
+**Cache**: `~/.cache/raam/files`, maksimal 200 MB; dibersihkan lewat dashboard atau saat **Putuskan**.
+
+Perubahan online disimpan sebagai draft di ~/.local/share/raam/drafts sampai **Kirim draft**.
+
+Draft tidak ikut terhapus saat cache dibersihkan atau saat Putuskan, dan tidak ikut ke **Simpan offline**.
+
+## Draft menjadi satu commit
+
+Semua perubahan dalam satu sesi draft digabung menjadi **satu commit** saat dikirim.
+
+## Google Drive
+
+Butuh `rclone` dengan remote bertipe `drive` (nama "`gdrive`" diutamakan).
+
+**Dashboard** > **Google Drive** > **Buka**.
+
+Fitur: jelajah, draft, unggah, ganti nama, hapus ke Sampah Drive.
+
+Draft Drive: `~/.local/share/raam/drafts-drive`. Dikirim satu per satu; yang gagal tetap jadi draft.
+
+> ⚠️ Perintah tulis Google Drive belum diverifikasi menyeluruh pada akun asli.
+>
+
+## Menyimpan file online
+
+- Ctrl+S menyimpan ke draft.
+- Tombol "Simpan ke…" (GitHub dan Drive): unduh ke perangkat, perbarui server, atau keduanya.
+
+Hapus masuk Sampah Drive. Ganti nama/edit Google Docs sementara saat v0.10 ini belum didukung.
+
+## Penyimpanan
+
+Menu **Alat** > **Kelola penyimpanan**: batas cache, ukuran salinan offline, dan penghapusannya.
+
+## Yang dihapus (sementara, dan akan ada lagi di versi selanjutnya)
+
+- Pull request dari aplikasi
+- Salin antar-penyimpanan
+- Tampilan ikon
+
+## Keterbatasan
+
+- Belum bisa unggah folder atau memindahkan file antar folder di tampilan online
+- Perintah tulis Google Drive belum diverifikasi menyeluruh pada akun asli.
+
+---
