@@ -70,7 +70,7 @@ class OnlinePanelTest(unittest.TestCase):
         w._ask = lambda *a, **k: "baru.txt"
         w.new_file()
         w.upload([local])
-        w.transfer([local], Path("/@github/u/r"), "cut")  # memindahkan ke GitHub ditolak
+        self.pump(lambda: not w._busy)
         self.assertEqual(sorted(r[2] for r in w.file_store), ["a.md", "baru.txt", "l.txt"])
         self.assertIn("3 draft", w.online_label.get_text())
         self.assertTrue(local.exists())
@@ -79,7 +79,7 @@ class OnlinePanelTest(unittest.TestCase):
         w.send_drafts()
         self.pump(lambda: sent and not w._busy)
         self.assertEqual(sent, [("u/r", ["a.md", "baru.txt", "l.txt"], "pesan")])
-        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors, [])
 
 
 if __name__ == "__main__":

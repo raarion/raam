@@ -107,7 +107,7 @@ class GitMixin:
 
     def open_repo(self, full):
         github = self._github()
-        if not github or self._busy:
+        if not github or self._busy or self._transfer or self._task:
             return
         self.repo_status.set_text(f"Mengunduh {full}…")
         token = github.token
@@ -116,8 +116,9 @@ class GitMixin:
             self.show_view("local")
             self.navigate(folder)
 
-        self.background(lambda: git.clone(f"https://github.com/{full}.git", git.WORKSPACE / full, token),
-                        done, lambda: self.repo_status.set_text("Gagal mengunduh."))
+        self.run_transfer(f"Mengunduh {full}",
+                          lambda: git.clone(f"https://github.com/{full}.git", git.WORKSPACE / full, token),
+                          done, lambda: self.repo_status.set_text("Gagal mengunduh."), cancellable=False)
 
     def _git_ready(self):
         """Repo aktif, atau None jika sedang sibuk / editor belum beres."""
@@ -141,7 +142,8 @@ class GitMixin:
                 else:
                     self.refresh()
 
-        self.background(job, end, end)
+        if not self.run_transfer(label, job, end, end, cancellable=False):
+            self.gitbar.set_sensitive(True)
 
     def git_sync(self):
         repo, github = self._git_ready(), None

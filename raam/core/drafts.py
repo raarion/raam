@@ -6,10 +6,26 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from . import progress
+
 
 def blob_sha(data):
     """Sha yang sama dengan sha blob git."""
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def file_digest(path, algorithm, prefix=b""):
+    digest = hashlib.new(algorithm, prefix)
+    with open(path, "rb") as fh:
+        while chunk := fh.read(1024 * 1024):
+            progress.step(current_detail())
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def current_detail():
+    state = progress.current()
+    return state.detail if state else ""
 
 
 def _atomic(path, data):
@@ -43,6 +59,20 @@ class Drafts:
         self._prepare()
         sha = blob_sha(data)
         _atomic(self.root / "blobs" / sha, data)
+        return sha
+
+    def put_file(self, source):
+        """Salin file ke draft secara bertahap (salinan, karena sumber bisa berubah)."""
+        self._prepare()
+        fd, tmp = tempfile.mkstemp(dir=self.root / "blobs")
+        os.close(fd)
+        try:
+            shutil.copyfile(source, tmp)
+            sha = file_digest(tmp, "sha1", b"blob %d\0" % os.path.getsize(tmp))
+            os.replace(tmp, self.root / "blobs" / sha)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
         return sha
 
     def blob(self, sha):

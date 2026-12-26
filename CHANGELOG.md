@@ -2,6 +2,21 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.11.0] - 2026-12-26
+### Ditambahkan
+- Salin file dan folder antara komputer, GitHub, dan Google Drive (Salin/Tempel, "Kirim ke…", seret lokal ke online).
+- Unggah folder ke GitHub dan Drive.
+- Transfer file besar bertahap (Drive hingga 5 GB, GitHub 100 MB) dengan progres dan tombol Batal.
+- Kirim langsung ke Drive tanpa draft untuk salinan besar.
+
+- Pindah antar penyimpanan (sumber dihapus setelah tujuan terbukti utuh) dan antar folder online.
+- Unggah folder dari tombol.
+- Jendela progres untuk semua proses panjang, bisa disembunyikan.
+
+### Keterbatasan
+- Saat menyalin, tujuan online masuk draft dulu; saat memindahkan, tujuan langsung dikirim.
+- File di atas 100 MB belum bisa masuk GitHub. Maksimal 10000 item sekali salin.
+
 ## [0.10.0] - 2026-12-26
 Ditulis ulang di atas kerangka MiniFM v3. Kode lama tersimpan di tag `legacy-v0.1`.
 
