@@ -1,0 +1,30 @@
+name: Release
+# Jalan setelah CI di main lulus. Membuat tag + release jika versi di raam/__init__.py belum dirilis.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Tag dan release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' raam/__init__.py)
+          test -n "$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "v$version sudah ada, dilewati"; exit 0
+          fi
+          awk -v h="## [$version]" 'index($0, h) == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG belum memuat $version"; exit 1; }
+          gh release create "v$version" --target "$SHA" --title "RAAM $version" --notes-file notes.md
