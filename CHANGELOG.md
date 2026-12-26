@@ -1,0 +1,27 @@
+# Changelog
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
+
+## [0.10.0] - 2026-12-26
+Ditulis ulang di atas kerangka MiniFM v3. Kode lama tersimpan di tag `legacy-v0.1`.
+
+### Ditambahkan
+- Panel file (dari MiniFM): pratinjau, editor, Trash, arsip, bookmark, tema.
+- Dashboard penyimpanan, menu bar, drag and drop, pemuat plugin.
+- GitHub: jelajah online, draft menjadi satu commit, repo baru, ruang kerja offline (git).
+- Google Drive lewat rclone: jelajah, draft, unggah, ganti nama, hapus ke Sampah.
+- Cache berbatas dan dialog Kelola penyimpanan.
+- "Simpan ke…": perangkat, server, atau keduanya.
+
+### Diubah
+- GitHub memakai token dan REST API; `gh` tidak lagi dibutuhkan.
+
+### Dihapus (belum ada penggantinya)
+- Pull request dari aplikasi, salin antar-penyimpanan, tampilan ikon.
+
+### Keterbatasan
+- Belum bisa unggah folder atau memindahkan file antar folder di tampilan online.
+- Perintah tulis Google Drive belum diverifikasi menyeluruh pada akun asli.
+
+## [0.1.0]
+RAAM generasi pertama.
