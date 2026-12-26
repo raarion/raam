@@ -121,3 +121,6 @@ Menu **Alat** > **Kelola penyimpanan**: batas cache, ukuran salinan offline, dan
 - Perintah tulis Google Drive belum diverifikasi menyeluruh pada akun asli.
 
 ---
+## Salin antar penyimpanan
+
+Salin/Tempel atau "Kirim ke…" antara komputer, GitHub, dan Drive. Hanya menyalin, tidak menimpa; tujuan online masuk draft.

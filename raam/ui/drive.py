@@ -5,7 +5,7 @@ from gi.repository import GLib, Gtk
 
 from ..core.drive import OnlineDrive
 from ..core.files import human_size
-from ..core.online import DRIVE_ROOT, MAX_ONLINE_BYTES, is_drive
+from ..core.online import DRIVE_ROOT, is_drive
 from .online import OnlineMixin
 
 
@@ -115,7 +115,9 @@ class DriveMixin:
             view.get_selection().unselect_all()
             view.get_selection().select_path(hit[0])
         menu = Gtk.Menu()
-        for text, cb in (("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
+        for text, cb in (("Salin", lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
+                         ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
+                         ("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
                          ("Hapus", lambda: self.delete_permanently(self.get_selected_paths())),
                          ("Folder baru…", self.new_folder), ("File baru…", self.new_file),
                          ("Segarkan", self.reload_online)):
@@ -127,19 +129,6 @@ class DriveMixin:
         return True
 
     # ---- menulis ke draft lalu kirim ----
-    def upload(self, files):
-        if not is_drive(self.current_path):
-            return super().upload(files)
-        folder = str(self.current_path)
-        for f in files:
-            if not f.is_file() or f.stat().st_size > MAX_ONLINE_BYTES:
-                self._error(f"{f.name}: hanya file lokal sampai 50 MB; folder belum bisa.")
-                continue
-            try:
-                self.drive.add(f"{folder}/{f.name}", f.read_bytes())
-            except OSError as exc:
-                self._error(f"{f.name}: {exc}")
-        self.refresh()
 
     def drive_review(self):
         if not self.drive.pending:

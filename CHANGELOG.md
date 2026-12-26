@@ -2,6 +2,15 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.11.0] - 2026-12-26
+### Ditambahkan
+- Salin file dan folder antara komputer, GitHub, dan Google Drive (Salin/Tempel, "Kirim ke…", seret lokal ke online).
+- Unggah folder ke GitHub dan Drive.
+
+### Keterbatasan
+- Hanya menyalin, belum memindahkan. Tujuan online masuk draft dulu.
+- Batas: 50 MB per file online, 500 MB dan 2000 item sekali salin. Proses belum bisa dibatalkan.
+
 ## [0.10.0] - 2026-12-26
 Ditulis ulang di atas kerangka MiniFM v3. Kode lama tersimpan di tag `legacy-v0.1`.
 

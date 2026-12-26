@@ -49,6 +49,7 @@ class MenubarMixin:
         item(m, "Potong", lambda: self._edit("cut"), Gdk.KEY_x, CTRL)
         item(m, "Salin", lambda: self._edit("copy"), Gdk.KEY_c, CTRL)
         item(m, "Tempel", lambda: self._edit("paste"), Gdk.KEY_v, CTRL)
+        item(m, "Kirim ke…", self.send_to, when=selected)
         item(m, "Pilih semua", lambda: self._edit("all"))
         item(m, "Salin path", lambda: self.copy_path(selected()[0]), when=one)
         item(m, "Ganti nama…", self.rename_selected, Gdk.KEY_F2, when=one)
@@ -119,7 +120,7 @@ class MenubarMixin:
             self._error(f"Plugin '{label}' gagal: {exc}")
 
     def _about(self):
-        d = Gtk.AboutDialog(transient_for=self, modal=True, program_name="RAAM", version="0.10.0",
+        d = Gtk.AboutDialog(transient_for=self, modal=True, program_name="RAAM", version="0.11.0",
                             comments="File manager dan hub penyimpanan berbasis plugin.")
         d.run()
         d.destroy()

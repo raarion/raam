@@ -8,7 +8,7 @@ from ..core.cache import Cache
 from ..core.usage import load_cache_mb
 from ..core.config import HOME
 from ..core.files import human_size, unique_path
-from ..core.online import MAX_ONLINE_BYTES, ROOT, OnlineGitHub, Router, is_drive, is_online
+from ..core.online import ROOT, OnlineGitHub, Router, is_drive, is_online
 
 AUTO_PREVIEW_BYTES = 5 * 1024 * 1024
 
@@ -161,7 +161,9 @@ class OnlineMixin:
             view.get_selection().unselect_all()
             view.get_selection().select_path(hit[0])
         menu = Gtk.Menu()
-        for label, cb in (("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
+        for label, cb in (("Salin", lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
+                          ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
+                          ("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
                           ("Hapus", lambda: self.delete_permanently(self.get_selected_paths())),
                           ("Folder baru…", self.new_folder), ("File baru…", self.new_file),
                           ("Segarkan", self.reload_online)):
@@ -197,16 +199,6 @@ class OnlineMixin:
             return self.delete_permanently(paths)
         super().move_to_trash(paths)
 
-    def upload(self, files):
-        folder = str(self.current_path)
-        if any(is_online(f) or not f.is_file() or f.stat().st_size > MAX_ONLINE_BYTES for f in files):
-            return self._error("Hanya file lokal sampai 50 MB yang bisa diunggah; folder belum bisa.")
-        for f in files:
-            try:
-                self.online.add(f"{folder}/{f.name}", f.read_bytes())
-            except OSError as exc:
-                self._error(f"{f.name}: {exc}")
-        self.refresh()
 
     def choose_upload(self):
         chooser = Gtk.FileChooserNative(title="Unggah file", transient_for=self)

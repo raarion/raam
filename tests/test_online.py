@@ -70,6 +70,7 @@ class OnlinePanelTest(unittest.TestCase):
         w._ask = lambda *a, **k: "baru.txt"
         w.new_file()
         w.upload([local])
+        self.pump(lambda: not w._busy)
         w.transfer([local], Path("/@github/u/r"), "cut")  # memindahkan ke GitHub ditolak
         self.assertEqual(sorted(r[2] for r in w.file_store), ["a.md", "baru.txt", "l.txt"])
         self.assertIn("3 draft", w.online_label.get_text())

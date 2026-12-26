@@ -157,6 +157,7 @@ class ActionsMixin:
 
             add_item("Copy", lambda: self.set_clipboard(targets, "copy"))
             add_item("Cut", lambda: self.set_clipboard(targets, "cut"))
+            add_item("Kirim ke…", self.send_to)
             add_item("Copy Path", lambda: self.copy_path(target))
             add_item("Rename (F2)", self.rename_selected, sensitive=len(targets) == 1)
             add_item("Move to Trash", lambda: self.move_to_trash(targets))

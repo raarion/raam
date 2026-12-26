@@ -19,9 +19,10 @@ from .git import GitMixin
 from .online import OnlineMixin
 from .manage import ManageMixin
 from .drive import DriveMixin
+from .copy import CopyMixin
 
 
-class RaamWindow(ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
+class RaamWindow(CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="RAAM")
         self.set_default_size(1240, 740)
