@@ -36,6 +36,22 @@ class Cache:
         self.prune(keep=target)
         return target
 
+    def put_file(self, key, name, source):
+        """Masukkan file di disk tanpa memuatnya ke memori. Hard link jika bisa."""
+        target = self.path(key, name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        os.chmod(self.root, 0o700)
+        tmp = target.parent / f".{name[:40]}.tmp"
+        tmp.unlink(missing_ok=True)
+        try:
+            os.link(source, tmp)
+        except OSError:
+            shutil.copyfile(source, tmp)
+        os.chmod(tmp, 0o400)
+        os.replace(tmp, target)
+        self.prune(keep=target)
+        return target
+
     def files(self):
         return [p for p in self.root.glob("*/*") if p.is_file()]
 

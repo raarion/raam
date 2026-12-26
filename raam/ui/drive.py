@@ -173,7 +173,7 @@ class DriveMixin:
             self._drive_push(None)
 
     def _drive_push(self, only, force=()):
-        if self._busy or self._task or self.drive.sending:
+        if self._busy or self._task or self._transfer or self.drive.sending:
             return self._error("Tunggu proses yang sedang berjalan.")
         self.drive.sending = True
         self.drive_label.set_text("Mengirim ke Google Drive…")
@@ -220,7 +220,7 @@ class DriveMixin:
             else:
                 self._error(f"Belum terkirim (draft tetap ada):\n{text}")
 
-        self.background(lambda: self.drive.send(only, force), done, reload)
+        self.run_transfer("Mengirim ke Drive", lambda: self.drive.send(only, force), done, reload)
 
     def _push_file(self, path):
         if not is_drive(path):

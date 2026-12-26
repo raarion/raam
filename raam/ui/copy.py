@@ -5,9 +5,13 @@ from pathlib import Path
 from gi.repository import Gtk
 
 from ..core import copytree
+from ..core.direct import send_direct
 from ..core.config import HOME
 from ..core.files import human_size
 from ..core.online import DRIVE_ROOT, ROOT, is_drive, is_online
+
+
+DIRECT_HINT_BYTES = 50 * 1024 * 1024
 
 
 class CopyMixin:
@@ -41,7 +45,7 @@ class CopyMixin:
         sources = [Path(s) for s in sources]
         if not sources:
             return
-        if self._busy or self._task or self.online.sending or self.drive.sending:
+        if self._busy or self._task or self._transfer or self.online.sending or self.drive.sending:
             return self._error("Tunggu proses yang sedang berjalan.")
         if any(is_online(p) and not is_drive(p) for p in [*sources, dest]) and not self._github():
             return
@@ -52,9 +56,19 @@ class CopyMixin:
         folder = tempfile.TemporaryDirectory(dir=cache, prefix="salin-")
         self.status_label.set_text("Menghitung yang akan disalin…")
 
+        sent_direct = []
+
         def stop(*_):
             folder.cleanup()
-            self.refresh()
+            if not sent_direct:
+                return self.refresh()
+            # Drive sudah berubah (juga jika dibatalkan di tengah): muat ulang daftarnya
+            self.drive.forget()
+            if is_drive(self.current_path):
+                path = str(self.current_path)
+                self.background(lambda: self.drive.load_list(path), lambda _r: self.refresh())
+            else:
+                self.refresh()
 
         def prepare():
             if is_online(dest):
@@ -71,28 +85,63 @@ class CopyMixin:
             if not job.items:
                 stop()
                 return self._error("Tidak ada yang bisa disalin.")
-            if not self._confirm("Salin", text):
+            direct = self._ask_copy(text, job, dest)
+            if direct is None:
                 return stop()
-            self.status_label.set_text("Menyalin…")
-            self.background(lambda: copytree.stage(job, self._mount, folder.name),
-                            lambda _r: staged(job), stop)
+            self.run_transfer("Menyalin", lambda: fetch(job, direct),
+                              lambda sent: finished(job, []) if direct else staged(job), stop)
+
+        def fetch(job, direct):
+            # ruang yang dibutuhkan: unduhan dari online, ditambah salinan di tujuan
+            online_size = sum(max(i.size, 0) for i in job.files if is_online(i.source))
+            if online_size:
+                copytree.check_space(folder.name, online_size)
+            if not is_online(dest):
+                copytree.check_space(dest, job.total)
+            elif not direct:
+                copytree.check_space(folder.name, job.total + online_size)
+            copytree.stage(job, self._mount, folder.name)
+            if direct:
+                parent = self.drive._resolve(str(dest))["id"]
+                sent_direct.append(True)
+                return send_direct(job, self.drive.api, parent)
 
         def staged(job):
-            if not is_online(dest):
-                return self.background(lambda: copytree.write_local(job, dest),
-                                       lambda _r: finished(job, []), stop)
-            errors = copytree.write_online(job, self._mount(dest), dest, is_drive(dest))
-            finished(job, errors)
+            def write():
+                if is_online(dest):
+                    return copytree.write_online(job, self._mount(dest), dest, is_drive(dest))
+                copytree.write_local(job, dest)
+                return []
+
+            # draft online ditulis di thread latar; tombol kirim terkunci selama transfer
+            self.run_transfer("Menulis", write, lambda errors: finished(job, errors), stop)
 
         def finished(job, errors):
             stop()
             done = len(job.files) - len(errors)
-            note = "  •  masuk draft, belum dikirim" if is_online(dest) else ""
+            note = "  •  masuk draft, belum dikirim" if is_online(dest) and job.draft else ""
             self.status_label.set_text(f"{max(done, 0)} file disalin{note}")
             if errors:
                 self._error("Sebagian gagal:\n" + "\n".join(errors[:8]))
 
-        self.background(prepare, planned, stop)
+        self.run_transfer("Menghitung", prepare, planned, stop)
+
+    def _ask_copy(self, text, job, dest):
+        """None = batal, True = kirim langsung ke Drive, False = biasa (draft untuk online)."""
+        job.draft = True
+        big = is_drive(dest) and job.total > DIRECT_HINT_BYTES
+        if big and not self.drive._resolve(str(dest))["id"].startswith("new-"):
+            dialog = Gtk.Dialog(title="Salin ke Google Drive", transient_for=self, modal=True)
+            for label, code in (("Batal", 0), ("Masuk draft", 1), ("Kirim langsung", 2)):
+                dialog.add_button(label, code)
+            note = text + "\n\nKirim langsung tidak membuat salinan draft di disk."
+            dialog.get_content_area().add(Gtk.Label(label=note, margin=18))
+            dialog.show_all()
+            answer = dialog.run()
+            dialog.destroy()
+            job.draft = answer != 2
+            return None if answer not in (1, 2) else answer == 2
+        return False if self._confirm("Salin", text) else None
 
     def _describe_place(self, path):
         text = str(path)

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, Gio, Gtk
 
+from ..core import progress
 from ..core.cache import Cache
 from ..core.usage import load_cache_mb
 from ..core.config import HOME
@@ -128,6 +129,8 @@ class OnlineMixin:
             if self._wanted == str(path):
                 then()
 
+        if self._mount(path).stat(str(path)).size > AUTO_PREVIEW_BYTES:
+            return self.run_transfer(f"Mengunduh {path.name}", lambda: self._mount(path).load_file(str(path)), done)
         self.background(lambda: self._mount(path).load_file(str(path)), done)
 
     def _on_row_activated(self, view, row, column):
@@ -145,10 +148,11 @@ class OnlineMixin:
 
         def job():
             for p in paths:
+                progress.step(p.name)
                 self._mount(p).load_file(str(p))
                 shutil.copyfile(self._mount(p).fetch(str(p)), unique_path(folder / p.name))
 
-        self.background(job, lambda _r: self.status_label.set_text(f"{len(paths)} file tersimpan di {folder}"))
+        self.run_transfer("Mengunduh", job, lambda _r: self.status_label.set_text(f"{len(paths)} file tersimpan di {folder}"))
 
     def save_offline(self):
         self.open_repo(self._online_repo())

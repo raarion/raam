@@ -8,10 +8,23 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .files import unique_path
-from .online import MAX_ONLINE_BYTES, is_online
+from . import progress
+from .online import DRIVE_MAX_BYTES, GITHUB_MAX_BYTES, is_drive, is_online
 
-MAX_FILES = 2000
-MAX_TOTAL = 500 * 1024 * 1024
+MAX_FILES = 10000
+SPARE_BYTES = 200 * 1024 * 1024  # sisakan ruang kosong
+
+
+def limit_for(dest):
+    if not is_online(dest):
+        return None
+    return DRIVE_MAX_BYTES if is_drive(dest) else GITHUB_MAX_BYTES
+
+
+def check_space(folder, needed):
+    free = shutil.disk_usage(folder).free
+    if needed + SPARE_BYTES > free:
+        raise OSError(f"Ruang disk tidak cukup: perlu {needed >> 20} MB, tersisa {free >> 20} MB.")
 
 
 @dataclass
@@ -46,6 +59,7 @@ def plan(storage, online, sources, dest):
         if len(result.items) >= MAX_FILES:
             raise OSError(f"Terlalu banyak item (lebih dari {MAX_FILES}).")
         name = rel[-1]
+        progress.step(name)
         if is_online(path):
             provider = online(path)
             entry = provider.stat(path)
@@ -58,8 +72,9 @@ def plan(storage, online, sources, dest):
             result.skipped.append(".git (data internal git)")
             return
         if not entry.is_dir:
-            if is_online(dest) and entry.size > MAX_ONLINE_BYTES:
-                result.skipped.append(f"{name} (lebih dari 50 MB)")
+            limit = limit_for(dest)
+            if limit and entry.size > limit:
+                result.skipped.append(f"{name} (lebih dari {limit >> 20} MB)")
             else:
                 result.items.append(Item(rel, path, False, entry.size))
             return
@@ -75,28 +90,26 @@ def plan(storage, online, sources, dest):
         if is_online(source):  # pastikan daftar induknya sudah dimuat
             online(source).load_list(source.rsplit("/", 1)[0])
         walk(source, (Path(source).name,))
-    if result.total > MAX_TOTAL:
-        raise OSError("Total lebih dari 500 MB; salin sebagian dulu.")
     return result
 
 
 def stage(job, online, folder):
     """Pastikan setiap file tersedia di disk. File online disalin ke folder sementara."""
-    total = 0
     for number, item in enumerate(job.files):
+        progress.step(f"({number + 1}/{len(job.files)}) {item.rel[-1]}")
         if not is_online(item.source):
             item.staged = item.source
-        else:
-            provider = online(item.source)
-            provider.load_file(item.source)
-            item.staged = os.path.join(folder, str(number))
+            continue
+        provider = online(item.source)
+        provider.load_file(item.source)
+        item.staged = os.path.join(folder, str(number))
+        try:
+            os.link(provider.fetch(item.source), item.staged)
+        except OSError:
             shutil.copyfile(provider.fetch(item.source), item.staged)
-        total += os.path.getsize(item.staged)
-        if total > MAX_TOTAL:  # ukuran Google Docs baru diketahui setelah diunduh
-            raise OSError("Total lebih dari 500 MB; salin sebagian dulu.")
 
 
-def _free_name(name, taken):
+def free_name(name, taken):
     stem, ext = os.path.splitext(name)
     result, number = name, 2
     while taken(result):
@@ -117,8 +130,18 @@ def write_local(job, dest):
         if item.is_dir:
             target.mkdir()
         else:
-            with open(item.staged, "rb") as src, open(target, "xb") as out:
-                shutil.copyfileobj(src, out)
+            _copy_file(item, target)
+
+
+def _copy_file(item, target):
+    with open(item.staged, "rb") as src, open(target, "xb") as out:
+        try:
+            while chunk := src.read(1024 * 1024):
+                progress.step(item.rel[-1])
+                out.write(chunk)
+        except OSError:  # termasuk Batal: jangan tinggalkan file setengah jadi
+            os.unlink(target)
+            raise
 
 
 def write_online(job, provider, dest, needs_dirs):
@@ -132,14 +155,13 @@ def write_online(job, provider, dest, needs_dirs):
     for item in job.items:
         try:
             if len(item.rel) == 1:
-                roots[item.rel[0]] = _free_name(item.rel[0], exists)
+                roots[item.rel[0]] = free_name(item.rel[0], exists)
             target = "/".join((dest, *_renamed(item.rel, roots)))
             if not item.is_dir:
-                with open(item.staged, "rb") as fh:
-                    data = fh.read(MAX_ONLINE_BYTES + 1)
-                if len(data) > MAX_ONLINE_BYTES:
-                    raise OSError("lebih dari 50 MB")
-                provider.add(target, data)
+                limit = limit_for(dest)
+                if os.path.getsize(item.staged) > limit:
+                    raise OSError(f"lebih dari {limit >> 20} MB")
+                provider.add_file(target, item.staged)
             elif needs_dirs or item.rel not in parents:
                 provider.mkdir(target)
         except OSError as exc:

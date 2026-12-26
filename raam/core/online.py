@@ -7,7 +7,8 @@ from .storage import Conflict, Entry, StorageProvider
 
 ROOT = "/@github"
 DRIVE_ROOT = "/@drive"
-MAX_ONLINE_BYTES = 50 * 1024 * 1024
+GITHUB_MAX_BYTES = 100 * 1024 * 1024  # batas GitHub untuk file di dalam repo
+DRIVE_MAX_BYTES = 5 * 1024 ** 3  # pengaman disk
 
 
 def is_drive(path):
@@ -90,8 +91,8 @@ class OnlineGitHub(StorageProvider):
 
     def load_file(self, path):
         entry = self.stat(path)
-        if entry.size > MAX_ONLINE_BYTES:
-            raise OSError("File lebih dari 50 MB. Simpan repo offline untuk membukanya.")
+        if entry.size > GITHUB_MAX_BYTES:
+            raise OSError("File lebih dari 100 MB. Simpan repo offline untuk membukanya.")
         if not self.cached(path):
             data = self.api.blob(self.rel(path), entry.revision)
             self.cache.put(entry.revision, entry.name, data)
@@ -102,8 +103,8 @@ class OnlineGitHub(StorageProvider):
         if not blob:
             return self.cache.get(entry.revision, entry.name)
         # salin ke cache supaya nama dan ekstensinya benar
-        return self.cache.get(entry.revision, entry.name) or self.cache.put(
-            entry.revision, entry.name, blob.read_bytes())
+        return self.cache.get(entry.revision, entry.name) or self.cache.put_file(
+            entry.revision, entry.name, blob)
 
     def fetch(self, path):
         found = self.cached(path)
@@ -154,6 +155,13 @@ class OnlineGitHub(StorageProvider):
     def add(self, path, data):
         """Unggah: hanya file baru, tidak pernah menimpa."""
         self._new(path, data)
+
+    def add_file(self, path, source):
+        repo, sub = self._target(path)
+        if self._exists(path):
+            raise FileExistsError(f"Sudah ada: {sub}")
+        self._stage(repo, sub, self.drafts.put_file(source))
+        self.drafts.save()
 
     def mkdir(self, path):
         if self._exists(path):

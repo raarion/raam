@@ -1,7 +1,11 @@
 """Google Drive lewat rclone. Penghapusan selalu ke Sampah Drive."""
 import json
+import re
 import shutil
 import subprocess
+import threading
+
+from ..core import progress
 
 PLUGIN = {"id": "gdrive", "name": "Google Drive", "description": "Jelajah dan kelola Drive lewat rclone."}
 
@@ -23,6 +27,42 @@ class RcloneDrive:
             last = (res.stderr.strip().splitlines() or ["rclone gagal"])[-1]
             raise OSError(f"Google Drive: {last[:300]}")
         return res.stdout
+
+    def _transfer(self, *args):
+        """Perintah panjang: tanpa batas waktu, melaporkan persen, bisa dibatalkan."""
+        state = progress.current()
+        proc = subprocess.Popen(["rclone", *args, "--stats=1s", "--stats-one-line", "-v"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                text=True, errors="replace")
+        finished = threading.Event()
+
+        def watch():
+            while state and not finished.wait(0.3):
+                if state.cancel.is_set():
+                    proc.terminate()
+                    return
+
+        threading.Thread(target=watch, daemon=True).start()
+        last = "rclone gagal"
+        try:
+            for line in proc.stderr:
+                percent = re.search(r"(\d+)%", line)
+                if percent and state:
+                    state.fraction = min(100, int(percent.group(1))) / 100
+                elif "ERROR" in line or "Failed" in line:
+                    last = line.strip()
+            code = proc.wait()
+        finally:
+            finished.set()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            proc.stderr.close()
+        if state:
+            state.fraction = None
+            state.check()
+        if code:
+            raise OSError(f"Google Drive: {last[-300:]}")
 
     def remote(self):
         """Nama remote bertipe drive, atau None jika belum disetel."""
@@ -50,7 +90,7 @@ class RcloneDrive:
 
     # ---- menulis: nama selalu relatif terhadap ID folder induk ----
     def upload(self, local, parent, name):
-        self._run("copyto", "--ignore-times", str(local), self._target() + name, *self._scope(parent))
+        self._transfer("copyto", "--ignore-times", str(local), self._target() + name, *self._scope(parent))
 
     def mkdir(self, parent, name):
         self._run("mkdir", self._target() + name, *self._scope(parent))
@@ -64,7 +104,7 @@ class RcloneDrive:
 
     def download(self, file_id, folder):
         """Unduh satu file berdasarkan ID ke folder (nama ganda di Drive tidak membingungkan)."""
-        self._run("backend", "copyid", self._target(), file_id, f"{folder}/")
+        self._transfer("backend", "copyid", self._target(), file_id, f"{folder}/")
 
     def about(self):
         return json.loads(self._run("about", "--json", self._target(), timeout=60))

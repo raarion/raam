@@ -20,9 +20,10 @@ from .online import OnlineMixin
 from .manage import ManageMixin
 from .drive import DriveMixin
 from .copy import CopyMixin
+from .transfer import TransferMixin
 
 
-class RaamWindow(CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
+class RaamWindow(TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="RAAM")
         self.set_default_size(1240, 740)
@@ -51,6 +52,7 @@ class RaamWindow(CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, Layo
         self._setup_views()
         self._build_gitbar()
         self._build_onlinebar()
+        self._build_transferbar()
         # Widget GTK3 tersembunyi secara default; present() saja tidak menampilkannya
         for button in self.get_titlebar().get_children():
             self._icon_fallback(button)
@@ -67,7 +69,7 @@ class RaamWindow(CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, Layo
 
     def _on_delete_window(self, *_):
         if self._busy:
-            self._error("Proses GitHub masih berjalan, tunggu selesai.")
+            self._error("Proses masih berjalan. Tunggu selesai atau tekan Batal.")
             return True
         if self._task:
             self._error("Proses masih berjalan. Tekan Batal atau tunggu selesai.")

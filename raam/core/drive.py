@@ -8,8 +8,9 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from .drafts import Drafts
-from .online import DRIVE_ROOT, MAX_ONLINE_BYTES
+from . import progress
+from .drafts import Drafts, file_digest
+from .online import DRIVE_MAX_BYTES, DRIVE_ROOT
 from .storage import Conflict, Entry, StorageProvider
 
 
@@ -127,20 +128,21 @@ class OnlineDrive(StorageProvider):
         if found or not item["rev"].startswith("draft|"):
             return found
         blob = self.drafts.blob(item["rev"][6:])
-        return self.cache.put(self._key(path), name, blob.read_bytes() if blob else b"")
+        return self.cache.put_file(self._key(path), name, blob) if blob else self.cache.put(self._key(path), name, b"")
 
     def load_file(self, path):
         item = self._resolve(path)
-        if item["size"] > MAX_ONLINE_BYTES:
-            raise OSError("File lebih dari 50 MB; belum bisa dibuka dari RAAM.")
+        if item["size"] > DRIVE_MAX_BYTES:
+            raise OSError("File lebih dari 5 GB; belum bisa diambil lewat RAAM.")
         if self.cached(path):
             return
-        with tempfile.TemporaryDirectory() as tmp:
+        self.cache.root.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=self.cache.root.parent, prefix="unduh-") as tmp:
             self.api.download(item["id"], tmp)
             files = [p for p in Path(tmp).iterdir() if p.is_file()]
-            if len(files) != 1 or files[0].stat().st_size > MAX_ONLINE_BYTES:
+            if len(files) != 1 or files[0].stat().st_size > DRIVE_MAX_BYTES:
                 raise OSError("Unduhan gagal atau file terlalu besar.")
-            self.cache.put(self._key(path), str(path).rsplit("/", 1)[1], files[0].read_bytes())
+            self.cache.put_file(self._key(path), str(path).rsplit("/", 1)[1], files[0])
 
     def fetch(self, path):
         found = self.cached(path)
@@ -178,15 +180,15 @@ class OnlineDrive(StorageProvider):
                                         "stamp": _stamp(server)}
         return self.pending[item["id"]]
 
-    def _new(self, path, data, folder=False):
+    def _new(self, path, data, folder=False, source=None):
         parent_path, name = str(path).rsplit("/", 1)
         parent = self._resolve(parent_path)
         self._editable(parent)
         if name in self._children(parent["id"]):
             raise FileExistsError(f"Sudah ada: {name}")
         self.pending["new-" + uuid.uuid4().hex] = {
-            "parent": parent["id"], "name": name, "old": None, "folder": folder, "delete": False,
-            "stamp": None, "data": None if folder else self.drafts.put_blob(data)}
+            "parent": parent["id"], "name": name, "old": None, "folder": folder, "delete": False, "stamp": None,
+            "data": None if folder else (self.drafts.put_file(source) if source else self.drafts.put_blob(data))}
         self.drafts.save()
 
     def create(self, path):
@@ -197,6 +199,9 @@ class OnlineDrive(StorageProvider):
 
     def mkdir(self, path):
         self._new(path, None, folder=True)
+
+    def add_file(self, path, source):
+        self._new(path, None, source=source)
 
     def write(self, path, data, revision=None):
         item = self._resolve(path)
@@ -266,6 +271,7 @@ class OnlineDrive(StorageProvider):
                 if self.pending[ident]["parent"].startswith("new-"):
                     clashes[ident] = "folder induknya belum terkirim"
                     continue
+                progress.step(self.describe(ident)[1])
                 reason = self._send_one(ident, ident in force)
                 if reason:
                     clashes[ident] = reason
@@ -303,7 +309,7 @@ class OnlineDrive(StorageProvider):
                         child["parent"] = made[0]["ID"]
             else:
                 if same:
-                    md5 = hashlib.md5(blob.read_bytes()).hexdigest()
+                    md5 = file_digest(blob, "md5")
                     if len(same) == 1 and same[0].get("Hashes", {}).get("md5") == md5:
                         return self._done(ident)  # kiriman sebelumnya ternyata berhasil
                     if not (force and len(same) == 1 and not same[0]["IsDir"]):

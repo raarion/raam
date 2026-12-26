@@ -30,7 +30,7 @@ class CrossCopyTest(unittest.TestCase):
     def pump(self, w):
         end = time.time() + 5
         Gtk.main_iteration_do(False)
-        while w._busy:
+        while w._busy or w._transfer:
             self.assertLess(time.time(), end, "waktu habis")
             Gtk.main_iteration_do(False)
 
@@ -80,6 +80,16 @@ class CrossCopyTest(unittest.TestCase):
         self.assertEqual(list((out / "proyek").iterdir()), [])
         self.assertEqual(errors, [])
         self.assertTrue((src / "a.txt").exists())
+
+        sent = []
+        w.drive.api.upload = lambda local, parent, name: sent.append(name)
+        w._ask_copy = lambda text, job, dest: setattr(job, "draft", False) or True
+        before = len(w.drive.pending)
+        w.cross_copy([src / "a.txt"], Path("/@drive"))  # kirim langsung
+        self.pump(w)
+        self.assertEqual((sent, len(w.drive.pending), errors), (["a.txt"], before, []))
+        self.assertFalse(w.transferbar.get_visible())
+        del w._ask_copy
 
         w.set_clipboard([Path("/@drive/proyek")], "cut")
         w.cross_copy([Path("/@drive/proyek")], Path("/@drive/proyek/sub"))
