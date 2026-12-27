@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.12.0] - 2026-12-27
+### Diubah
+- Tema baru Champagne & Burgundy (terang) dan Velvet & Rose (gelap), termasuk dialog dan jendela progres.
+- Dashboard baru: kartu penyimpanan, pusat draft, aksi cepat, dan file terakhir dibuka.
+
 ## [0.11.0] - 2026-12-26
 ### Ditambahkan
 - Salin file dan folder antara komputer, GitHub, dan Google Drive (Salin/Tempel, "Kirim ke…", seret lokal ke online).

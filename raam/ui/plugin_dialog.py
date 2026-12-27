@@ -29,6 +29,7 @@ class PluginDialogMixin:
                 row.pack_start(text, True, True, 0)
                 if not info.builtin:
                     btn = Gtk.Button(label="Hapus", valign=Gtk.Align.CENTER)
+                    btn.get_style_context().add_class("destructive-action")
                     btn.connect("clicked", lambda _b, i=info: remove(i))
                     row.pack_start(btn, False, False, 0)
                 sw = Gtk.Switch(active=self.plugins.is_enabled(info), sensitive=not info.required,

@@ -28,7 +28,7 @@ class AppearanceMixin:
             Gdk.Screen.get_default(), self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     def _load_palette(self):
-        names = "bg side fg muted line hover accent soft".split()
+        names = "bg side fg muted line hover accent soft card on_accent danger".split()
         colors = "".join(f"@define-color {n} {c};\n" for n, c in zip(names, PALETTES[self.dark].split()))
         self._css.load_from_data((colors + CSS).encode())
 

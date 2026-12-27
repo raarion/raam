@@ -58,13 +58,15 @@ class OnlineMixin:
         super().refresh(*args)
         self.update_onlinebar()
 
-    def browse_online(self, full):
+    def browse_online(self, full, then=None):
         if not self._github():
             return
 
         def open_it():
             self.show_view("local")
             self.navigate(Path(f"{ROOT}/{full}"))
+            if then:
+                then()
 
         self.online.forget(f"{ROOT}/{full}")
         self.repo_status.set_text(f"Membuka {full}…")

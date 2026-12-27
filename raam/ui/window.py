@@ -23,7 +23,7 @@ from .copy import CopyMixin
 from .transfer import TransferMixin
 
 
-class RaamWindow(TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
+class RaamWindow(DashboardMixin, TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="RAAM")
         self.set_default_size(1240, 740)

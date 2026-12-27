@@ -120,7 +120,7 @@ class MenubarMixin:
             self._error(f"Plugin '{label}' gagal: {exc}")
 
     def _about(self):
-        d = Gtk.AboutDialog(transient_for=self, modal=True, program_name="RAAM", version="0.11.0",
+        d = Gtk.AboutDialog(transient_for=self, modal=True, program_name="RAAM", version="0.12.0",
                             comments="File manager dan hub penyimpanan berbasis plugin.")
         d.run()
         d.destroy()

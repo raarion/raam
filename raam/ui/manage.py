@@ -18,7 +18,7 @@ class ManageMixin:
     def _storage_dialog(self, spaces, cache_size, draft_size):
         dialog = Gtk.Dialog(title="Kelola penyimpanan", transient_for=self, modal=True)
         dialog.set_default_size(680, 420)
-        dialog.add_button("Hapus salinan terpilih", 1)
+        dialog.add_button("Hapus salinan terpilih", 1).get_style_context().add_class("destructive-action")
         dialog.add_button("Bersihkan cache", 2)
         dialog.add_button("Tutup", Gtk.ResponseType.CLOSE)
         box = dialog.get_content_area()
