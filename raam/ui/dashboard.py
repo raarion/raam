@@ -44,6 +44,7 @@ class DashboardMixin:
         if name == "dashboard":
             self.refresh_dashboard()
             self.set_focus(None)
+            GLib.idle_add(lambda: (not self.in_local() and self.set_focus(None)) and False)  # setelah jendela tampil
         elif name == "local":
             self.file_view.grab_focus()  # bukan kotak cari, supaya pintasan bekerja pada file
         self.update_gitbar()
