@@ -7,7 +7,7 @@ from ..core.files import human_size
 
 class GitMixin:
     def _build_repos(self):
-        self._busy, self._repos = 0, []
+        self._busy, self._repos, self._sizes = 0, [], {}
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=16)
         top = Gtk.Box(spacing=8)
         self.repo_filter = Gtk.SearchEntry(placeholder_text="Cari repo…")
@@ -102,7 +102,7 @@ class GitMixin:
         for full in self._repos:
             if query in full.lower():
                 local = (git.WORKSPACE / full / ".git").is_dir()
-                self.repo_store.append(["folder", full, human_size(self._sizes[full]) + ("  •  tersimpan offline" if local else "")
+                self.repo_store.append(["raam-github-symbolic", full, human_size(self._sizes[full]) + ("  •  tersimpan offline" if local else "")
                                         + ("  •  ada draft" if full in self.online.drafts.changes else "")])
 
     def open_repo(self, full):

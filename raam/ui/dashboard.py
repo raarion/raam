@@ -1,9 +1,13 @@
 import shutil
 import threading
+from datetime import datetime
 from pathlib import Path
 
-from gi.repository import GLib, Gtk
+from gi.repository import Gio, GLib, Gtk
 
+from . import brand
+
+from .. import __version__
 from ..core import secrets
 from ..core.config import HOME
 from ..core.files import human_size, valid_name
@@ -20,8 +24,9 @@ class DashboardMixin:
         self.recent = Recent()
         self._reveal = None
         self._columns = 4
+        self._repo_asked = False
         self.cards = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True,
-                              valign=Gtk.Align.START, margin=28)
+                              valign=Gtk.Align.START, margin=28, margin_start=40, margin_end=40)
         scroll = Gtk.ScrolledWindow()
         scroll.add(self.cards)
         scroll.connect("size-allocate", self._reflow)
@@ -35,8 +40,12 @@ class DashboardMixin:
         self.views.set_visible_child_name(name)
         for child in self.get_titlebar().get_children():
             child.set_visible(name == "local")
+        self.status_label.get_parent().set_visible(name != "dashboard")
         if name == "dashboard":
             self.refresh_dashboard()
+            self.set_focus(None)
+        elif name == "local":
+            self.file_view.grab_focus()  # bukan kotak cari, supaya pintasan bekerja pada file
         self.update_gitbar()
         self.update_onlinebar()
 
@@ -44,11 +53,12 @@ class DashboardMixin:
         return self.views.get_visible_child_name() == "local"
 
     def _reflow(self, _widget, allocation):
-        columns = 4 if allocation.width >= 1000 else 2
+        columns = 4 if allocation.width >= 1100 else 2
         if columns != self._columns:
             self._columns = columns
             GLib.idle_add(lambda: self._dashboard_changed() or False)
 
+    # ---- potongan kecil ----
     @staticmethod
     def _label(text, style=None, **props):
         label = Gtk.Label(label=text, xalign=0, **props)
@@ -57,132 +67,241 @@ class DashboardMixin:
         return label
 
     @staticmethod
-    def _button(text, callback, style=None):
-        button = Gtk.Button(label=text)
+    def _button(text, callback, style=None, icon=None):
+        button = Gtk.Button()
+        content = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        content.add(Gtk.Label(label=text))
+        if icon:
+            content.add(brand.image(icon, 14))
+        button.add(content)
         if style:
             button.get_style_context().add_class(style)
         button.connect("clicked", lambda _b: callback())
         return button
 
-    def _card(self, title, icon, badge=None, body=(), buttons=()):
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    @staticmethod
+    def _tile(icon, size=22, tone=None):
+        box = Gtk.Box(valign=Gtk.Align.CENTER, halign=Gtk.Align.START)
+        box.get_style_context().add_class("tile")
+        if tone:
+            box.get_style_context().add_class(f"tone-{tone}")
+        image = brand.image(icon, size)
+        image.set_margin_top(9)
+        image.set_margin_bottom(9)
+        image.set_margin_start(9)
+        image.set_margin_end(9)
+        box.add(image)
+        return box
+
+    def _overflow(self, actions):
+        button = Gtk.MenuButton(tooltip_text="Lainnya", relief=Gtk.ReliefStyle.NONE)
+        button.add(brand.image("dots", 16))
+        menu = Gtk.Menu()
+        for text, callback in actions:
+            item = Gtk.MenuItem(label=text)
+            item.connect("activate", lambda _i, c=callback: c())
+            menu.append(item)
+        menu.show_all()
+        button.set_popup(menu)
+        return button
+
+    def _panel(self):
+        card = Gtk.Box()
         card.get_style_context().add_class("card")
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=16)
-        head = Gtk.Box(spacing=8)
-        head.add(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR))
-        head.add(self._label(title, "card-title", ellipsize=3))
-        if badge:
-            mark = self._label(badge, "badge")
-            mark.set_valign(Gtk.Align.CENTER)
-            head.pack_end(mark, False, False, 0)
-        inner.add(head)
-        for widget in body:
-            inner.add(widget)
-        if buttons:
-            row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3,
-                              column_spacing=4, row_spacing=4)
-            for number, (text, callback) in enumerate(buttons):
-                row.add(self._button(text, callback, "primary" if number == 0 else "chip"))
-            inner.pack_end(row, False, False, 0)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=18)
         card.pack_start(inner, True, True, 0)
+        return card, inner
+
+    def _storage_card(self, title, icon, big, unit, fraction, note, buttons, badge=None, menu=None):
+        card, inner = self._panel()
+        head = Gtk.Box(spacing=12)
+        head.add(self._tile(icon))
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+        names.add(self._label(title, "card-title"))
+        if badge:
+            names.add(self._label(badge, "badge-ok", halign=Gtk.Align.START))
+        head.add(names)
+        if menu:
+            head.pack_end(self._overflow(menu), False, False, 0)
+        inner.add(head)
+        value = Gtk.Box(spacing=8)
+        value.add(self._label(big, "card-big", ellipsize=3, max_width_chars=14))
+        value.add(self._label(unit, "meta-caption", valign=Gtk.Align.END, ellipsize=3))
+        inner.add(value)
+        if fraction is not None:
+            inner.add(Gtk.ProgressBar(fraction=fraction))
+        inner.add(self._label(note, "meta-caption", wrap=True, max_width_chars=30))
+        row = Gtk.Box(spacing=8, homogeneous=True)
+        for text, callback, style, button_icon in buttons:
+            row.pack_start(self._button(text, callback, style, button_icon), True, True, 0)
+        inner.pack_end(row, False, False, 0)
         return card
 
-    def _text(self, text):
-        return self._label(text, "meta-caption", wrap=True, max_width_chars=26)
+    def _repo_count(self, github):
+        if not self._repos and not self._repo_asked:
+            self._repo_asked = True
+
+            def done(entries):
+                self._repos = [e.name for e in entries]
+                self._sizes = {e.name: e.size for e in entries}
+                self._dashboard_changed()
+
+            self.background(lambda: github.list(""), done)
+        return f"{len(self._repos)} repo" if self._repos else "Terhubung"
 
     def _storage_cards(self):
         use = shutil.disk_usage(HOME)
-        yield self._card("File sistem", "drive-harddisk-symbolic", body=[
-            self._label(human_size(use.free), "card-big"), self._text(f"bebas dari {human_size(use.total)}"),
-            Gtk.ProgressBar(fraction=use.used / use.total)], buttons=[("Buka", lambda: self.show_view("local"))])
+        yield self._storage_card(
+            "File sistem", "folder", human_size(use.free), f"bebas dari {human_size(use.total)}",
+            use.used / use.total, f"{human_size(use.used)} terpakai",
+            [("Buka", lambda: self.show_view("local"), "primary", "forward")])
         github = self.plugins.providers.get("github")
         if github and github.user:
-            yield self._card("GitHub", "network-server-symbolic", "Terhubung", [self._text(f"@{github.user}")],
-                             [("Daftar repo", self.show_repos), ("Repo baru", self.new_repo),
-                              ("Putuskan", self.disconnect_github)])
+            waiting = sum(map(len, self.online.drafts.changes.values()))
+            yield self._storage_card(
+                "GitHub", "github", f"@{github.user}", "", None,
+                f"{self._repo_count(github)}, {waiting} perubahan belum dikirim",
+                [("Daftar repo", self.show_repos, "chip", None), ("Repo baru", self.new_repo, "primary", "plus")],
+                badge="Terhubung", menu=[("Putuskan", self.disconnect_github)])
         elif github:
-            yield self._card("GitHub", "network-server-symbolic", body=[self._text("Belum terhubung")],
-                             buttons=[("Hubungkan", self.connect_github)])
+            yield self._storage_card("GitHub", "github", "Belum", "terhubung", None,
+                                     "Sambungkan dengan personal access token.",
+                                     [("Hubungkan", self.connect_github, "primary", None)])
         drive = self.plugins.providers.get("gdrive")
         if drive and drive.remote():
-            text, fraction = self.drive_quota()
-            body = [self._text(text or f"rclone: {drive.remote()}")]
-            if fraction is not None:
-                body.append(Gtk.ProgressBar(fraction=fraction))
-            yield self._card("Google Drive", "folder-remote-symbolic", "Terhubung", body,
-                             [("Buka Drive", self.open_drive)])
+            used, total = self.drive_quota()
+            yield self._storage_card(
+                "Google Drive", "drive", human_size(used) if total else "Drive",
+                f"dari {human_size(total)}" if total else "", min(1.0, used / total) if total else None,
+                f"{used * 100 // total}% dari kuota" if total else f"rclone: {drive.remote()}",
+                [("Buka Drive", self.open_drive, "primary", "forward")], badge="Terhubung",
+                menu=[("Perbarui kuota", self.refresh_quota)])
         elif drive:
-            yield self._card("Google Drive", "folder-remote-symbolic",
-                             body=[self._text("Belum disetel. Jalankan: rclone config")])
-        size, limit = self.online.cache.size(), self.online.cache.limit
-        yield self._card("Cache", "folder-download-symbolic", body=[
-            self._label(human_size(size), "card-big"), self._text(f"dari batas {human_size(limit)}"),
-            Gtk.ProgressBar(fraction=min(1.0, size / limit))],
-            buttons=[("Kelola", self.show_storage), ("Bersihkan", self.clear_cache)])
+            yield self._storage_card("Google Drive", "drive", "Belum", "disetel", None,
+                                     "Jalankan rclone config di terminal.", [])
+        files, limit = self.online.cache.files(), self.online.cache.limit
+        size = self.online.cache.size()
+        yield self._storage_card(
+            "Cache", "cache", human_size(size), f"dari {human_size(limit)}", min(1.0, size / limit),
+            f"{size * 100 // limit}% terpakai, {len(files)} file",
+            [("Kelola", self.show_storage, "chip", None), ("Bersihkan", self.clear_cache, "primary", None)])
+
+    def _heading(self, inner, title, note):
+        inner.add(self._label(title, "section-title"))
+        inner.add(self._label(note, "meta-caption"))
+
+    def _list_row(self, icon, title, note, callback, badge=None):
+        button = Gtk.Button()
+        button.get_style_context().add_class("row")
+        line = Gtk.Box(spacing=12)
+        line.add(self._tile(icon, 18))
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        texts.add(self._label(title, "row-title", ellipsize=3))
+        texts.add(self._label(note, "meta-caption", ellipsize=3))
+        line.pack_start(texts, True, True, 0)
+        line.pack_end(brand.image("chevron", 14), False, False, 0)
+        if badge:
+            line.pack_end(self._label(badge, "badge", valign=Gtk.Align.CENTER), False, False, 0)
+        button.add(line)
+        button.connect("clicked", lambda _b: callback())
+        return button
 
     def _draft_card(self):
-        body, total = [], 0
-
-        def section(title, rows, callback):
-            line = Gtk.Box(spacing=8)
-            line.add(self._label(title, "card-title", ellipsize=3))
-            line.pack_end(self._button("Tinjau & kirim", callback, "primary"), False, False, 0)
-            body.append(line)
-            for kind, name in rows[:4]:
-                row = Gtk.Box(spacing=10)
-                row.add(self._label(kind, "badge"))
-                row.add(self._label(name, ellipsize=2, max_width_chars=48))
-                body.append(row)
-            if len(rows) > 4:
-                body.append(self._text(f"…dan {len(rows) - 4} lagi"))
-
+        card, inner = self._panel()
+        self._heading(inner, "Pusat draft", "Perubahan yang belum dikirim. Tinjau dulu, baru kirim.")
         for repo, items in sorted(self.online.drafts.changes.items()):
-            rows = [("Hapus" if i["sha"] is None else "Baru" if i["base"] is None else "Ubah", path)
-                    for path, i in sorted(items.items())]
-            total += len(rows)
-            section(repo, rows, lambda r=repo: self.browse_online(r, self.review_drafts))
+            names = ", ".join(path.rsplit("/", 1)[-1] for path in sorted(items))
+            inner.add(self._list_row("github", repo, f"{len(items)} perubahan: {names}",
+                                     lambda r=repo: self.browse_online(r, self.review_drafts), "Draft"))
         if self.drive.pending:
-            rows = [self.drive.describe(ident) for ident in self.drive.pending]
-            total += len(rows)
-            section("Google Drive", rows, self.drive_review)
-        if not body:
-            body = [self._text("Semua sudah terkirim. Perubahan online yang belum dikirim muncul di sini.")]
-        return self._card("Pusat draft", "document-send-symbolic", str(total) if total else None, body)
+            names = ", ".join(self.drive.describe(i)[1] for i in list(self.drive.pending))
+            inner.add(self._list_row("drive", "Google Drive", f"{len(self.drive.pending)} perubahan: {names}",
+                                     self.drive_review, "Draft"))
+        if not self.online.drafts.changes and not self.drive.pending:
+            inner.add(self._label("Semua sudah terkirim.", "row-title", margin_top=18))
+            inner.add(self._label("Edit file di GitHub atau Drive, dan perubahannya muncul di sini.",
+                                  "meta-caption", wrap=True))
+        return card
+
+    def _quick_card(self):
+        card, inner = self._panel()
+        self._heading(inner, "Aksi cepat", "Jalan pintas")
+        active = sum(self.plugins.is_enabled(i) for i in self.plugins.discover())
+        for icon, title, note, callback in (
+                ("cache", "Kelola penyimpanan", "Cache dan salinan offline", self.show_storage),
+                ("plugin", "Kelola plugin", f"{active} plugin aktif", self.show_plugin_manager),
+                ("theme", "Ganti tema", "Saat ini: " + ("gelap" if self.dark else "terang"),
+                 self._switch_theme)):
+            inner.add(self._list_row(icon, title, note, callback))
+        return card
+
+    def _switch_theme(self):
+        self._toggle_theme()
+        self.refresh_dashboard()
 
     def _recent_card(self):
+        card, inner = self._panel()
+        self._heading(inner, "Terakhir dibuka", "File yang baru kamu buka atau simpan")
         strip = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
-                            column_spacing=8, row_spacing=8, homogeneous=True)
+                            min_children_per_line=2, column_spacing=10, row_spacing=10, homogeneous=True)
         for item in self.recent.items:
             path = Path(item["path"])
             where = "Drive" if is_drive(path) else "GitHub" if is_online(path) else "Lokal"
-            strip.add(self._button(f"{path.name[:28]}  ·  {where}", lambda p=path: self.open_recent(p), "chip"))
-        body = [strip] if self.recent.items else [self._text("Belum ada. File yang kamu buka muncul di sini.")]
-        return self._card("Terakhir dibuka", "document-open-recent-symbolic", body=body)
+            kind = brand.icon_for_type(Gio.content_type_guess(path.name, None)[0])[5:-9]
+            when = datetime.fromtimestamp(item.get("when", 0)).strftime("%d %b, %H:%M")
+            strip.add(self._list_row(kind, path.name, f"{where}, {when}", lambda p=path: self.open_recent(p)))
+        if self.recent.items:
+            inner.add(strip)
+        else:
+            inner.add(self._label("Belum ada. Klik dua kali sebuah file dan ia muncul di sini.", "meta-caption"))
+        return card
+
+    def _hero(self):
+        head = Gtk.Box(spacing=12)
+        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        titles.add(self._label(f"Selamat datang kembali, {self.display_name()}", "page-title", ellipsize=3))
+        titles.add(self._label("Semua penyimpananmu dalam satu tempat.", "meta-caption"))
+        head.pack_start(titles, True, True, 0)
+        new = Gtk.MenuButton(valign=Gtk.Align.CENTER)
+        new.get_style_context().add_class("primary")
+        content = Gtk.Box(spacing=8)
+        content.add(brand.image("plus", 14))
+        content.add(Gtk.Label(label="Draft baru"))
+        new.add(content)
+        menu = Gtk.Menu()
+        for text, callback in (("Di repo GitHub…", self.show_repos), ("Di Google Drive…", self.open_drive)):
+            item = Gtk.MenuItem(label=text)
+            item.connect("activate", lambda _i, c=callback: c())
+            menu.append(item)
+        menu.show_all()
+        new.set_popup(menu)
+        head.pack_end(new, False, False, 0)
+        return head
 
     def refresh_dashboard(self):
         for child in self.cards.get_children():
             child.destroy()
+        self.user_label.set_text(self.display_name())
         columns = self._columns
-        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        head.add(self._label("RAAM", "page-title"))
-        head.add(self._label("One room. Every storage.", "meta-caption"))
-        self.cards.attach(head, 0, 0, columns, 1)
+        self.cards.attach(self._hero(), 0, 0, columns, 1)
         row = 1
         for number, card in enumerate(self._storage_cards()):
             self.cards.attach(card, number % columns, row + number // columns, 1, 1)
-        row += (number // columns) + 1
-        tools = self._card("Aksi cepat", "applications-utilities-symbolic", body=[
-            self._button(text, callback, "chip") for text, callback in (
-                ("Kelola penyimpanan", self.show_storage), ("Kelola plugin", self.show_plugin_manager),
-                ("Ganti tema", self._toggle_theme))])
+        row += number // columns + 1
         if columns == 4:
             self.cards.attach(self._draft_card(), 0, row, 3, 1)
-            self.cards.attach(tools, 3, row, 1, 1)
+            self.cards.attach(self._quick_card(), 3, row, 1, 1)
         else:
             self.cards.attach(self._draft_card(), 0, row, 2, 1)
             row += 1
-            self.cards.attach(tools, 0, row, 2, 1)
+            self.cards.attach(self._quick_card(), 0, row, 2, 1)
         self.cards.attach(self._recent_card(), 0, row + 1, columns, 1)
+        waiting = len(self.drive.pending) + sum(map(len, self.online.drafts.changes.values()))
+        foot = Gtk.Box()
+        foot.add(self._label(f"RAAM {__version__}", "meta-caption"))
+        foot.pack_end(self._label(f"{waiting} draft menunggu" if waiting else "Tidak ada draft tertunda",
+                                  "meta-caption"), False, False, 0)
+        self.cards.attach(foot, 0, row + 2, columns, 1)
         self.cards.show_all()
 
     # ---- terakhir dibuka ----
@@ -274,6 +393,7 @@ class DashboardMixin:
         self.plugins.providers["github"].disconnect()
         secrets.clear("github")
         self.recent.forget("/@github")
+        self._repos, self._repo_asked = [], False
         self.clear_cache()
         if is_online(self.current_path):
             self.navigate(HOME)

@@ -22,3 +22,6 @@ Homepage = "https://github.com/raarion/raam"
 
 [tool.setuptools.packages.find]
 include = ["raam*"]
+
+[tool.setuptools.package-data]
+"raam.ui" = ["icons/*.svg", "logo-raam.svg", "logo-raam.png"]

@@ -43,21 +43,36 @@ spinner { color: @accent; }
 paned > separator { background: @line; min-width: 1px; }
 .empty-state { font-size: 15px; color: @muted; }
 dialog, dialog box, messagedialog, .raam-float { background-color: @bg; color: @fg; }
-menubar { background-color: @side; color: @fg; border-bottom: 1px solid @line; }
+menubar, menubar > menuitem { background: transparent; background-image: none; color: @fg; border: none; box-shadow: none; }
+menubar > menuitem { padding: 6px 10px; border-radius: 8px; }
 menu { background-color: @card; color: @fg; border: 1px solid @line; }
 menubar > menuitem:hover, menu menuitem:hover { background-color: @soft; color: @fg; }
 progressbar trough { background-color: @line; border: none; min-height: 6px; border-radius: 3px; }
 progressbar progress { background-color: @accent; border: none; min-height: 6px; border-radius: 3px; }
-.card { background-color: @card; border: 1px solid @line; border-radius: 15px; transition: border-color 160ms ease-out; }
+.brandbar { background-color: @card; border-bottom: 1px solid @line; }
+.wordmark { font-size: 21px; font-weight: 800; }
+.userchip { background-color: @soft; color: @accent; font-weight: 700; border-radius: 999px; padding: 6px 14px; }
+.card { background-color: @card; border: 1px solid @line; border-radius: 16px; box-shadow: 0 2px 8px alpha(black, 0.07); transition: border-color 160ms ease-out; }
 .card:hover { border-color: alpha(@accent, 0.55); }
 .card-title { font-size: 15px; font-weight: 700; }
-.card-big { font-size: 26px; font-weight: 800; color: @accent; }
-.badge { background-color: @soft; color: @accent; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
-.page-title { font-size: 28px; font-weight: 800; color: @accent; }
+.section-title { font-size: 17px; font-weight: 800; }
+.row-title { font-weight: 600; }
+.card-big { font-size: 28px; font-weight: 800; }
+.page-title { font-size: 26px; font-weight: 800; }
+.tile { background-color: @soft; color: @accent; border-radius: 11px; }
+.tile image { color: @accent; }
+.badge { background-color: @soft; color: @accent; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 600; }
+.badge-ok { background-color: alpha(#1f9d5b, 0.16); color: #1f9d5b; border-radius: 6px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+button.row { border: 1px solid @line; border-radius: 12px; padding: 7px 10px; background-color: transparent; }
+button.row:hover { background-color: @hover; border-color: alpha(@accent, 0.45); }
+.card button.primary, .card button.chip { border-radius: 10px; padding: 8px 14px; }
+button.primary { background-image: linear-gradient(to bottom right, shade(@accent, 1.18), @accent); border: none; box-shadow: 0 3px 9px alpha(@accent, 0.30); }
+.card progressbar trough, .card progressbar progress { min-height: 9px; border-radius: 5px; }
+.card progressbar progress { background-image: linear-gradient(to right, @accent, shade(@accent, 1.45)); }
 """
 
 THEME_FILE = HOME / ".minifm_theme"
 PALETTES = {  # bg, side, fg, muted, line, hover, accent, soft, card, on_accent, danger
-    False: "#faf7f5 #f3ede9 #2a161c #765e66 #e8ddd7 #f1e9e4 #7a1c35 #f3dfe3 #ffffff #ffffff #b3261e",
-    True: "#12070b #180b10 #f4e9ec #b59ca4 #3b1e28 #261219 #e8899b #44202c #1c0c12 #2a0a12 #ff7a68",
+    False: "#faf7f6 #f4eeec #1c1417 #6f5f63 #ece3e1 #f6f0ef #a90f32 #fbe4e8 #ffffff #ffffff #b3261e",
+    True: "#14060a #1a090e #f7eef0 #bca6ab #43202a #2a111a #c51f41 #3a111d #1f0b11 #ffffff #ff7a68",
 }

@@ -4,7 +4,6 @@ from pathlib import Path
 from gi.repository import GLib, Gtk
 
 from ..core.drive import OnlineDrive
-from ..core.files import human_size
 from ..core.online import DRIVE_ROOT, is_drive
 from .online import OnlineMixin
 
@@ -88,15 +87,13 @@ class DriveMixin:
         self.background(job, lambda _r: self.refresh())
 
     def drive_quota(self):
-        """Teks kuota untuk kartu; diambil sekali di latar."""
+        """(terpakai, total) dalam byte; diambil sekali di latar. total None jika belum diketahui."""
         api = self.plugins.providers.get("gdrive")
         if self._quota is None:
-            self._quota = ("", None)
+            self._quota = (0, None)
 
             def done(info):
-                used, total = info.get("used", 0), info.get("total")
-                self._quota = (f"{human_size(used)} dari {human_size(total)} terpakai" if total else "",
-                               min(1.0, used / total) if total else None)
+                self._quota = (info.get("used", 0), info.get("total"))
                 self._dashboard_changed()
 
             def job():
@@ -107,6 +104,10 @@ class DriveMixin:
 
             self.background(job, done)
         return self._quota
+
+    def refresh_quota(self):
+        self._quota = None
+        self._dashboard_changed()
 
     def _on_file_button_press(self, view, event):
         if event.button != 3 or not is_drive(self.current_path):

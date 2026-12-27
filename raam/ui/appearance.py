@@ -11,8 +11,8 @@ class AppearanceMixin:
         if not image or image.get_storage_type() != Gtk.ImageType.ICON_NAME:
             return
         name = image.get_icon_name()[0]
-        texts = {"view-reveal-symbolic": "Tersembunyi", "view-dual-symbolic": "Panel",
-                 "weather-clear-night-symbolic": "Tema"}
+        texts = {"raam-hidden-symbolic": "Tersembunyi", "raam-panel-symbolic": "Panel",
+                 "raam-theme-symbolic": "Tema"}
         if name in texts and not Gtk.IconTheme.get_default().lookup_icon(name, 16, 0):
             button.set_image(None)
             button.set_label(texts[name])

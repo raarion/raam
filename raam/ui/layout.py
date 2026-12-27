@@ -17,10 +17,10 @@ class LayoutMixin:
         self.set_titlebar(header)
 
         nav_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
-        self.btn_back = Gtk.Button.new_from_icon_name("go-previous-symbolic", Gtk.IconSize.BUTTON)
-        self.btn_fwd = Gtk.Button.new_from_icon_name("go-next-symbolic", Gtk.IconSize.BUTTON)
-        self.btn_up = Gtk.Button.new_from_icon_name("go-up-symbolic", Gtk.IconSize.BUTTON)
-        self.btn_home = Gtk.Button.new_from_icon_name("go-home-symbolic", Gtk.IconSize.BUTTON)
+        self.btn_back = Gtk.Button.new_from_icon_name("raam-back-symbolic", Gtk.IconSize.BUTTON)
+        self.btn_fwd = Gtk.Button.new_from_icon_name("raam-forward-symbolic", Gtk.IconSize.BUTTON)
+        self.btn_up = Gtk.Button.new_from_icon_name("raam-up-symbolic", Gtk.IconSize.BUTTON)
+        self.btn_home = Gtk.Button.new_from_icon_name("raam-home-symbolic", Gtk.IconSize.BUTTON)
         for b in (self.btn_back, self.btn_fwd, self.btn_up, self.btn_home):
             nav_box.add(b)
         header.pack_start(nav_box)
@@ -38,25 +38,26 @@ class LayoutMixin:
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text("Filter nama...")
         self.search_entry.set_width_chars(18)
+        self.search_entry.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "raam-search-symbolic")
         header.pack_end(self.search_entry)
 
         self.btn_hidden = Gtk.ToggleButton()
         self.btn_hidden.set_image(
-            Gtk.Image.new_from_icon_name("view-reveal-symbolic", Gtk.IconSize.BUTTON)
+            Gtk.Image.new_from_icon_name("raam-hidden-symbolic", Gtk.IconSize.BUTTON)
         )
         self.btn_hidden.set_tooltip_text("Tampilkan file tersembunyi (Ctrl+H)")
         header.pack_end(self.btn_hidden)
 
         self.btn_inspector = Gtk.ToggleButton()
-        self.btn_inspector.set_image(Gtk.Image.new_from_icon_name("view-dual-symbolic", Gtk.IconSize.BUTTON))
+        self.btn_inspector.set_image(Gtk.Image.new_from_icon_name("raam-panel-symbolic", Gtk.IconSize.BUTTON))
         self.btn_inspector.set_tooltip_text("Tampilkan panel pratinjau")
         self.btn_inspector.set_active(True)
         header.pack_end(self.btn_inspector)
 
-        self.btn_refresh = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+        self.btn_refresh = Gtk.Button.new_from_icon_name("raam-refresh-symbolic", Gtk.IconSize.BUTTON)
         header.pack_end(self.btn_refresh)
 
-        btn_theme = Gtk.Button.new_from_icon_name("weather-clear-night-symbolic", Gtk.IconSize.BUTTON)
+        btn_theme = Gtk.Button.new_from_icon_name("raam-theme-symbolic", Gtk.IconSize.BUTTON)
         btn_theme.set_tooltip_text("Ganti tema terang/gelap")
         btn_theme.connect("clicked", self._toggle_theme)
         header.pack_end(btn_theme)
