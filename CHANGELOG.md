@@ -6,6 +6,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 ### Diubah
 - Tema baru Champagne & Burgundy (terang) dan Velvet & Rose (gelap), termasuk dialog dan jendela progres.
 - Dashboard baru: kartu penyimpanan, pusat draft, aksi cepat, dan file terakhir dibuka.
+- Panel file diselaraskan: bilah GitHub/Drive ringkas, pintasan penyimpanan di sidebar, ikon folder beraksen.
 - Logo baru bernuansa burgundy, baris merek dengan pencarian cepat (Ctrl+K), dan dashboard sesuai mockup.
 - Ikon SVG buatan sendiri dan logo RAAM (jendela, dashboard, Tentang, menu aplikasi).
 

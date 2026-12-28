@@ -1,7 +1,7 @@
 """Ikon dan logo milik RAAM, supaya tidak bergantung pada tema ikon sistem."""
 from pathlib import Path
 
-from gi.repository import GdkPixbuf, GLib, Gtk
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 HERE = Path(__file__).resolve().parent
 _KINDS = {
@@ -42,3 +42,17 @@ def logo(size):
         except GLib.Error:
             continue
     return None
+
+
+_tinted = {}
+
+
+def tinted(name, color, size=22):
+    """Pixbuf ikon simbolik dalam warna tertentu (untuk daftar)."""
+    key = (name, color, size)
+    if key not in _tinted:
+        info = Gtk.IconTheme.get_default().lookup_icon(name, size, Gtk.IconLookupFlags.FORCE_SIZE)
+        rgba = Gdk.RGBA()
+        rgba.parse(color)
+        _tinted[key] = info.load_symbolic(rgba, None, None, None)[0] if info else None
+    return _tinted[key]

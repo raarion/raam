@@ -46,7 +46,7 @@ class NavigationMixin:
         for b in self.bookmarks:
             p = Path(b)
             label = "Home" if p == HOME else (p.name or str(p))
-            icons = {"Home": "raam-home", "Dokumen": "raam-text", "Documents": "raam-text",
+            icons = {"Home": "raam-home", "Dokumen": "raam-folder", "Documents": "raam-text",
                      "Unduhan": "raam-folder", "Downloads": "raam-folder", "Gambar": "raam-image",
                      "Pictures": "raam-image", "Musik": "raam-audio", "Video": "raam-video"}
             self.bookmark_store.append([icons.get(label, "raam-folder") + "-symbolic", "  " + label])

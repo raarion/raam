@@ -37,8 +37,9 @@ class BrandbarMixin:
         helper.connect("clicked", lambda *_: self._about())
         inner.pack_end(helper, False, False, 0)
 
-        self.finder = Gtk.SearchEntry(placeholder_text="Cari terakhir dibuka, draft, atau repo…  Ctrl+K",
-                                      width_chars=34, valign=Gtk.Align.CENTER)
+        self.finder = Gtk.SearchEntry(placeholder_text="Cari…  Ctrl+K", width_chars=14, max_width_chars=34,
+                                      tooltip_text="Cari di file terakhir, bookmark, draft, dan repo",
+                                      valign=Gtk.Align.CENTER)
         self.finder.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "raam-search-symbolic")
         self.finder.connect("search-changed", lambda *_: self._search())
         self.finder.connect("activate", lambda *_: self._open_first())

@@ -4,7 +4,7 @@ CSS = """
 window, window .view, window textview text {
   background-color: @bg; color: @fg; }
 window { font-family: "Plus Jakarta Sans", "Inter", "Cantarell", "Noto Sans", sans-serif; font-size: 13px; }
-headerbar.minifm-header { background: @side; border: none; border-bottom: 1px solid @line;
+headerbar.minifm-header { background: @card; border: none; border-bottom: 1px solid @line;
   box-shadow: none; min-height: 54px; padding: 0 10px; color: @fg; }
 button { background: transparent; background-image: none; border: 1px solid transparent;
   border-radius: 8px; box-shadow: none; text-shadow: none; color: @fg; padding: 5px 10px; }
@@ -26,12 +26,12 @@ entry:focus { border-color: @accent; }
 .sidebar-pane .view { padding: 7px 6px; }
 .inspector-pane { border-left: 1px solid @line; }
 .section-label { font-size: 12px; font-weight: 600; color: @muted; }
-treeview.view { padding: 7px 8px; }
+treeview.view { padding: 9px 8px; }
 treeview.view:hover { background-color: @hover; }
 treeview.view:selected, textview text selection {
   background-color: @soft; color: @fg; }
 treeview header button { border-radius: 0; border-bottom: 1px solid @line;
-  color: @muted; font-size: 12px; font-weight: 600; padding: 9px 10px; }
+  color: @muted; font-size: 11px; font-weight: 700; padding: 8px 10px; background-color: @bg; }
 notebook, notebook stack { background: @bg; border: none; }
 notebook header { background: @bg; border: none; border-bottom: 1px solid @line; padding: 0 8px; }
 notebook tab { padding: 8px 14px; color: @muted; border: none; box-shadow: none; }
@@ -68,6 +68,13 @@ button.row:hover { background-color: @hover; border-color: alpha(@accent, 0.45);
 .card button.primary, .card button.chip { border-radius: 10px; padding: 8px 14px; }
 button.primary { background-image: linear-gradient(to bottom right, shade(@accent, 1.18), @accent); border: none; box-shadow: 0 3px 9px alpha(@accent, 0.30); }
 .card progressbar trough, .card progressbar progress { min-height: 9px; border-radius: 5px; }
+.actionbar { background-color: @card; border: 1px solid @line; border-radius: 14px; margin: 8px 10px; padding: 7px 10px; }
+.actionbar button.primary, .actionbar button.chip, .actionbar button { border-radius: 9px; }
+button.nav { padding: 7px 10px; border-radius: 9px; }
+button.nav image { color: @accent; }
+.sidebar-pane .view:selected { border-radius: 9px; }
+.inspector-pane { background-color: @card; }
+.inspector-pane notebook, .inspector-pane notebook stack, .inspector-pane notebook header { background-color: @card; }
 .card progressbar progress { background-image: linear-gradient(to right, @accent, shade(@accent, 1.45)); }
 """
 

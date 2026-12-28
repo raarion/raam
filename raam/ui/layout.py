@@ -1,9 +1,11 @@
 import threading
 from pathlib import Path
 
+from . import brand
 from gi.repository import Gtk, Pango
 
 from ..core.config import HOME
+from .theme import PALETTES
 
 
 class LayoutMixin:
@@ -30,14 +32,14 @@ class LayoutMixin:
         self.btn_up.set_tooltip_text("Naik satu folder")
         self.btn_home.set_tooltip_text("Home")
         self.path_entry = Gtk.Entry()
-        self.path_entry.set_width_chars(46)
+        self.path_entry.set_width_chars(12)
         self.path_entry.get_style_context().add_class("path-entry")
         self.path_entry.set_hexpand(True)
         header.pack_start(self.path_entry)
 
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text("Filter nama...")
-        self.search_entry.set_width_chars(18)
+        self.search_entry.set_width_chars(14)
         self.search_entry.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "raam-search-symbolic")
         header.pack_end(self.search_entry)
 
@@ -75,6 +77,21 @@ class LayoutMixin:
         side_box.set_size_request(195, -1)
         side_box.get_style_context().add_class("sidebar-pane")
 
+        places = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin=8)
+        for icon, text, action in (("home", "Dashboard", lambda: self.show_view("dashboard")),
+                                   ("disk", "File sistem", lambda: self.navigate(HOME)),
+                                   ("github", "GitHub", lambda: self.show_repos()),
+                                   ("drive", "Google Drive", lambda: self.open_drive())):
+            button = Gtk.Button()
+            button.get_style_context().add_class("nav")
+            row = Gtk.Box(spacing=10)
+            row.add(brand.image(icon, 16))
+            row.add(Gtk.Label(label=text, xalign=0))
+            button.add(row)
+            button.connect("clicked", lambda _b, a=action: a())
+            places.add(button)
+        side_box.pack_start(places, False, False, 0)
+
         lbl_bm = Gtk.Label(label="Tempat", xalign=0)
         lbl_bm.get_style_context().add_class("section-label")
         lbl_bm.set_margin_top(10)
@@ -90,7 +107,7 @@ class LayoutMixin:
         col_bm = Gtk.TreeViewColumn("Bookmark")
         col_bm.pack_start(r_icon, False)
         col_bm.pack_start(r_text, True)
-        col_bm.add_attribute(r_icon, "icon-name", 0)
+        col_bm.set_cell_data_func(r_icon, self._paint_icon)
         col_bm.add_attribute(r_text, "text", 1)
         self.bookmark_view.append_column(col_bm)
 
@@ -105,6 +122,8 @@ class LayoutMixin:
         bm_btns.set_margin_bottom(10)
         self.btn_add_bm = Gtk.Button(label="Sematkan")
         self.btn_del_bm = Gtk.Button(label="Hapus")
+        for button in (self.btn_add_bm, self.btn_del_bm):
+            button.get_style_context().add_class("chip")
         bm_btns.pack_start(self.btn_add_bm, True, True, 0)
         bm_btns.pack_start(self.btn_del_bm, True, True, 0)
         side_box.pack_start(bm_btns, False, False, 0)
@@ -135,7 +154,7 @@ class LayoutMixin:
 
         # Inspector (Preview + Editor)
         self.inspector_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.inspector_box.set_size_request(410, -1)
+        self.inspector_box.set_size_request(300, -1)
         self.inspector_box.get_style_context().add_class("inspector-pane")
 
         insp_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -275,6 +294,12 @@ class LayoutMixin:
         attrs.insert(Pango.attr_weight_new(Pango.Weight.BOLD))
         return attrs
 
+    def _paint_icon(self, _column, cell, model, it, _data=None):
+        name = model[it][0]
+        colors = PALETTES[self.dark].split()
+        color = colors[6] if "folder" in name or "home" in name else colors[3]  # aksen atau redup
+        cell.set_property("pixbuf", brand.tinted(name, color, 20))
+
     def _add_file_columns(self):
         # Name
         col_name = Gtk.TreeViewColumn("Nama")
@@ -285,7 +310,7 @@ class LayoutMixin:
         r_name.set_property("ellipsize", Pango.EllipsizeMode.END)
         col_name.pack_start(r_icon, False)
         col_name.pack_start(r_name, True)
-        col_name.add_attribute(r_icon, "icon-name", 0)
+        col_name.set_cell_data_func(r_icon, self._paint_icon)
         col_name.add_attribute(r_name, "text", 2)
         col_name.set_sort_column_id(2)
         self.file_view.append_column(col_name)
