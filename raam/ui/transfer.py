@@ -16,6 +16,7 @@ class ProgressWindow(Gtk.Window):
         super().__init__(transient_for=parent, resizable=False, destroy_with_parent=True,
                          window_position=Gtk.WindowPosition.CENTER_ON_PARENT, border_width=20)
         self.set_default_size(420, -1)
+        self.get_style_context().add_class("raam-float")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.name = Gtk.Label(xalign=0.5)
         self.percent = Gtk.Label(xalign=0.5)

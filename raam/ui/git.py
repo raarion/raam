@@ -1,13 +1,14 @@
 """Ruang kerja GitHub: daftar repo, bilah git di atas panel file, dan aksinya."""
 from gi.repository import Gtk
 
+from . import actionbar
 from ..core import git
 from ..core.files import human_size
 
 
 class GitMixin:
     def _build_repos(self):
-        self._busy, self._repos = 0, []
+        self._busy, self._repos, self._sizes = 0, [], {}
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=16)
         top = Gtk.Box(spacing=8)
         self.repo_filter = Gtk.SearchEntry(placeholder_text="Cari repo…")
@@ -15,6 +16,7 @@ class GitMixin:
         top.pack_start(self.repo_filter, True, True, 0)
         for label, cb in (("Repo baru", self.new_repo), ("Segarkan", self.show_repos)):
             button = Gtk.Button(label=label)
+            button.get_style_context().add_class("primary" if label == "Repo baru" else "chip")
             button.connect("clicked", lambda _b, c=cb: c())
             top.pack_start(button, False, False, 0)
         box.pack_start(top, False, False, 0)
@@ -38,15 +40,10 @@ class GitMixin:
         return box
 
     def _build_gitbar(self):
-        self.gitbar = Gtk.Box(spacing=8, margin=8, no_show_all=True)
-        self.git_label = Gtk.Label(xalign=0, ellipsize=3)
-        self.gitbar.pack_start(self.git_label, True, True, 4)
-        for label, cb in self.git_actions():
-            button = Gtk.Button(label=label)
-            button.connect("clicked", lambda _b, c=cb: c())
-            button.show()
-            self.gitbar.pack_start(button, False, False, 0)
-        self.git_label.show()
+        self.gitbar, self.git_label, _buttons = actionbar.build(
+            "github",
+            [("Sinkronkan", self.git_sync), ("Tarik", self.git_pull), ("Perubahan", self.git_diff)],
+            [("Branch…", self.git_branch), ("Daftar repo", self.show_repos)])
         root = self.get_child()
         root.pack_start(self.gitbar, False, False, 0)
         root.reorder_child(self.gitbar, 1)
@@ -102,7 +99,7 @@ class GitMixin:
         for full in self._repos:
             if query in full.lower():
                 local = (git.WORKSPACE / full / ".git").is_dir()
-                self.repo_store.append(["folder", full, human_size(self._sizes[full]) + ("  •  tersimpan offline" if local else "")
+                self.repo_store.append(["raam-github-symbolic", full, human_size(self._sizes[full]) + ("  •  tersimpan offline" if local else "")
                                         + ("  •  ada draft" if full in self.online.drafts.changes else "")])
 
     def open_repo(self, full):

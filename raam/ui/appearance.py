@@ -11,8 +11,8 @@ class AppearanceMixin:
         if not image or image.get_storage_type() != Gtk.ImageType.ICON_NAME:
             return
         name = image.get_icon_name()[0]
-        texts = {"view-reveal-symbolic": "Tersembunyi", "view-dual-symbolic": "Panel",
-                 "weather-clear-night-symbolic": "Tema"}
+        texts = {"raam-hidden-symbolic": "Tersembunyi", "raam-panel-symbolic": "Panel",
+                 "raam-theme-symbolic": "Tema"}
         if name in texts and not Gtk.IconTheme.get_default().lookup_icon(name, 16, 0):
             button.set_image(None)
             button.set_label(texts[name])
@@ -28,7 +28,7 @@ class AppearanceMixin:
             Gdk.Screen.get_default(), self._css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     def _load_palette(self):
-        names = "bg side fg muted line hover accent soft".split()
+        names = "bg side fg muted line hover accent soft card on_accent danger".split()
         colors = "".join(f"@define-color {n} {c};\n" for n, c in zip(names, PALETTES[self.dark].split()))
         self._css.load_from_data((colors + CSS).encode())
 

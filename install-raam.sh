@@ -482,17 +482,12 @@ exec "PLACEHOLDER_PYTHON" -m raam "$@"
 install_icon_desktop() {
   mkdir -p "$ICON_DIR" "$APPS_DIR"
 
-  local svg
-  svg='<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="48" fill="#0F766E"/>
-  <text x="128" y="172" font-family="DejaVu Sans, sans-serif" font-size="120" font-weight="700" text-anchor="middle" fill="#FFFFFF">R</text>
-</svg>'
-  if [ -f "$ICON_DIR/raam.svg" ] && printf '%s\n' "$svg" | diff -q - "$ICON_DIR/raam.svg" >/dev/null 2>&1; then
-    skipl "Ikon aplikasi: $ICON_DIR/raam.svg"
-  else
-    printf '%s\n' "$svg" > "$ICON_DIR/raam.svg"
+  local logo="$PREFIX/src/assets/logo-raam.svg"
+  if [ -f "$logo" ]; then
+    cp "$logo" "$ICON_DIR/raam.svg"
     ok "Ikon aplikasi: $ICON_DIR/raam.svg"
+  else
+    warn "Logo tidak ditemukan di $logo"
   fi
 
   local desk

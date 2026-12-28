@@ -2,6 +2,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+from . import brand
 from gi.repository import Gio, GLib, Gtk
 
 from ..core.config import HOME, BOOKMARK_FILE
@@ -45,10 +46,10 @@ class NavigationMixin:
         for b in self.bookmarks:
             p = Path(b)
             label = "Home" if p == HOME else (p.name or str(p))
-            icons = {"Home": "user-home", "Dokumen": "folder-documents", "Documents": "folder-documents",
-                     "Unduhan": "folder-download", "Downloads": "folder-download", "Gambar": "folder-pictures",
-                     "Pictures": "folder-pictures", "Musik": "folder-music", "Video": "folder-videos"}
-            self.bookmark_store.append([icons.get(label, "folder") + "-symbolic", "  " + label])
+            icons = {"Home": "raam-home", "Dokumen": "raam-folder", "Documents": "raam-text",
+                     "Unduhan": "raam-folder", "Downloads": "raam-folder", "Gambar": "raam-image",
+                     "Pictures": "raam-image", "Musik": "raam-audio", "Video": "raam-video"}
+            self.bookmark_store.append([icons.get(label, "raam-folder") + "-symbolic", "  " + label])
 
     def _on_bookmark_activated(self, view, path, col):
         idx = path.get_indices()[0]
@@ -209,17 +210,9 @@ class NavigationMixin:
     @staticmethod
     def _icon_for(path: Path, is_dir: bool) -> str:
         if is_dir:
-            return "folder"
-        try:
-            ctype, _ = Gio.content_type_guess(str(path), None)
-            icon = Gio.content_type_get_icon(ctype)
-            names = icon.get_names() if hasattr(icon, "get_names") else []
-            for n in names:
-                if Gtk.IconTheme.get_default().has_icon(n):
-                    return n
-        except Exception:
-            pass
-        return "text-x-generic-symbolic"
+            return "raam-folder-symbolic"
+        content_type, _ = Gio.content_type_guess(str(path), None)
+        return brand.icon_for_type(content_type)
 
     def get_selected_paths(self):
         model, paths = self.file_view.get_selection().get_selected_rows()

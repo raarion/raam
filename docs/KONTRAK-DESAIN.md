@@ -1,3 +1,6 @@
+> **Diperbarui (v0.12):** warna identitas kini burgundy (`#7A1C35`, gelap `#E8899B`), menggantikan teal.
+> Merah `#B3261E` khusus untuk aksi hapus. Palet lengkap ada di `raam/ui/theme.py`.
+
 # Kontrak Desain UI RAAM
 
 Adaptasi skill **AntiSlopUI v3.0.0** untuk aplikasi desktop GTK 3. Prinsip mengikat; nilai teknis GTK adalah penerjemahannya. Sumber prinsip: `SKILL.md` AntiSlopUI (ban-filter, motion table, tabel domain, authored defaults).

@@ -1,6 +1,7 @@
 
 from gi.repository import Gdk, GLib, Gtk
 
+from .brand import logo, register_icons
 from ..core.config import HOME
 
 from ..core.plugins import PluginManager
@@ -17,13 +18,14 @@ from .dnd import DndMixin
 from .dashboard import DashboardMixin
 from .git import GitMixin
 from .online import OnlineMixin
+from .brandbar import BrandbarMixin
 from .manage import ManageMixin
 from .drive import DriveMixin
 from .copy import CopyMixin
 from .transfer import TransferMixin
 
 
-class RaamWindow(TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, DashboardMixin, Gtk.ApplicationWindow):
+class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="RAAM")
         self.set_default_size(1240, 740)
@@ -46,8 +48,11 @@ class RaamWindow(TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin,
         self.editor_dirty = False
 
         self._apply_css()
+        register_icons()
+        self.set_icon(logo(128))
         self._build_ui()
         self._build_menubar()
+        self._build_brandbar()
         self._setup_dnd()
         self._setup_views()
         self._build_gitbar()
@@ -89,6 +94,8 @@ class RaamWindow(TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin,
         bind(Gdk.KEY_f, Gdk.ModifierType.CONTROL_MASK, lambda: self.search_entry.grab_focus())
         accel.connect(Gdk.KEY_d, Gdk.ModifierType.CONTROL_MASK, Gtk.AccelFlags.VISIBLE,
                       lambda *_: self.show_view("dashboard") or True)
+        accel.connect(Gdk.KEY_k, Gdk.ModifierType.CONTROL_MASK, Gtk.AccelFlags.VISIBLE,
+                      lambda *_: self.focus_search() or True)
         bind(Gdk.KEY_q, Gdk.ModifierType.CONTROL_MASK, self.close)
         bind(Gdk.KEY_F5, 0, self.refresh)
         bind(Gdk.KEY_F2, 0, self.rename_selected)

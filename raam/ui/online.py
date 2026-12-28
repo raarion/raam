@@ -4,6 +4,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, Gio, Gtk
 
+from . import actionbar
 from ..core import progress
 from ..core.cache import Cache
 from ..core.usage import load_cache_mb
@@ -25,19 +26,12 @@ class OnlineMixin:
         return self.online
 
     def _build_onlinebar(self):
-        self.onlinebar = Gtk.Box(spacing=8, margin=8, no_show_all=True)
-        self.online_label = Gtk.Label(xalign=0, ellipsize=3)
-        self.online_label.show()
-        self.onlinebar.pack_start(self.online_label, True, True, 4)
-        for label, cb in (("Kirim draft", self.send_drafts), ("Tinjau draft", self.review_drafts),
-                          ("Unggah", self.choose_upload), ("Unggah folder", self.choose_folder_upload),
-                          ("Unduh", self.download_selected),
-                          ("Simpan offline", self.save_offline), ("Segarkan", self.reload_online),
-                          ("Daftar repo", self.show_repos)):
-            button = Gtk.Button(label=label)
-            button.connect("clicked", lambda _b, c=cb: c())
-            button.show()
-            self.onlinebar.pack_start(button, False, False, 0)
+        self.onlinebar, self.online_label, self.online_buttons = actionbar.build(
+            "github",
+            [("Kirim draft", self.send_drafts), ("Tinjau draft", self.review_drafts),
+             ("Unggah", [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
+            [("Unduh", self.download_selected), ("Simpan offline", self.save_offline),
+             ("Segarkan", self.reload_online), ("Daftar repo", self.show_repos)])
         root = self.get_child()
         root.pack_start(self.onlinebar, False, False, 0)
         root.reorder_child(self.onlinebar, 1)
@@ -52,19 +46,23 @@ class OnlineMixin:
             if shown:
                 count = len(self.online.drafts.pending(self._online_repo()))
                 state = f"{count} draft belum dikirim" if count else "tanpa draft"
+                for name in ("Kirim draft", "Tinjau draft"):
+                    self.online_buttons[name].set_sensitive(bool(count))
                 self.online_label.set_text(f"{self._online_repo()}  •  online  •  {state}")
 
     def refresh(self, *args):
         super().refresh(*args)
         self.update_onlinebar()
 
-    def browse_online(self, full):
+    def browse_online(self, full, then=None):
         if not self._github():
             return
 
         def open_it():
             self.show_view("local")
             self.navigate(Path(f"{ROOT}/{full}"))
+            if then:
+                then()
 
         self.online.forget(f"{ROOT}/{full}")
         self.repo_status.set_text(f"Membuka {full}…")

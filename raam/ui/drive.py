@@ -3,8 +3,8 @@ from pathlib import Path
 
 from gi.repository import GLib, Gtk
 
+from . import actionbar
 from ..core.drive import OnlineDrive
-from ..core.files import human_size
 from ..core.online import DRIVE_ROOT, is_drive
 from .online import OnlineMixin
 
@@ -22,18 +22,12 @@ class DriveMixin:
 
     def _build_onlinebar(self):
         super()._build_onlinebar()
-        self.drivebar = Gtk.Box(spacing=8, margin=8, no_show_all=True)
-        self.drive_label = Gtk.Label(xalign=0, ellipsize=3)
-        self.drive_label.show()
-        self.drivebar.pack_start(self.drive_label, True, True, 4)
-        for text, cb in (("Kirim draft", self.drive_send), ("Tinjau draft", self.drive_review),
-                         ("Unggah", self.choose_upload), ("Unggah folder", self.choose_folder_upload),
-                         ("Unduh", self.download_selected),
-                         ("Segarkan", self.reload_online), ("Dashboard", lambda: self.show_view("dashboard"))):
-            button = Gtk.Button(label=text)
-            button.connect("clicked", lambda _b, c=cb: c())
-            button.show()
-            self.drivebar.pack_start(button, False, False, 0)
+        self.drivebar, self.drive_label, self.drive_buttons = actionbar.build(
+            "drive",
+            [("Kirim draft", self.drive_send), ("Tinjau draft", self.drive_review),
+             ("Unggah", [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
+            [("Unduh", self.download_selected), ("Segarkan", self.reload_online),
+             ("Dashboard", lambda: self.show_view("dashboard"))])
         root = self.get_child()
         root.pack_start(self.drivebar, False, False, 0)
         root.reorder_child(self.drivebar, 1)
@@ -46,6 +40,8 @@ class DriveMixin:
         if shown:
             self.onlinebar.set_visible(False)
             count = len(self.drive.pending)
+            for name in ("Kirim draft", "Tinjau draft"):
+                self.drive_buttons[name].set_sensitive(bool(count))
             self.drive_label.set_text("Google Drive  •  " + (f"{count} draft belum dikirim" if count else "tanpa draft"))
         else:
             super().update_onlinebar()
@@ -88,15 +84,13 @@ class DriveMixin:
         self.background(job, lambda _r: self.refresh())
 
     def drive_quota(self):
-        """Teks kuota untuk kartu; diambil sekali di latar."""
+        """(terpakai, total) dalam byte; diambil sekali di latar. total None jika belum diketahui."""
         api = self.plugins.providers.get("gdrive")
         if self._quota is None:
-            self._quota = ("", None)
+            self._quota = (0, None)
 
             def done(info):
-                used, total = info.get("used", 0), info.get("total")
-                self._quota = (f"{human_size(used)} dari {human_size(total)} terpakai" if total else "",
-                               min(1.0, used / total) if total else None)
+                self._quota = (info.get("used", 0), info.get("total"))
                 self._dashboard_changed()
 
             def job():
@@ -107,6 +101,10 @@ class DriveMixin:
 
             self.background(job, done)
         return self._quota
+
+    def refresh_quota(self):
+        self._quota = None
+        self._dashboard_changed()
 
     def _on_file_button_press(self, view, event):
         if event.button != 3 or not is_drive(self.current_path):
