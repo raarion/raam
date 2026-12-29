@@ -2,11 +2,14 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import tempfile
+import threading
 from pathlib import Path
 
 from . import progress
+from .paths import data_path
 
 
 def blob_sha(data):
@@ -41,7 +44,9 @@ class Drafts:
     """changes[repo][path] = {"base": sha|None, "sha": sha|None, "mode", "type"}; sha None = hapus."""
 
     def __init__(self, root=None):
-        self.root = Path(root) if root else Path.home() / ".local" / "share" / "raam" / "drafts"
+        self.root = Path(root) if root else data_path("drafts")
+        self._lock = threading.RLock()
+        self._fresh = set()  # blob sudah ditulis, belum dicatat di draft: jangan disapu
         try:
             self.changes = json.loads((self.root / "drafts.json").read_text())
         except FileNotFoundError:
@@ -52,13 +57,29 @@ class Drafts:
         os.chmod(self.root, 0o700)
 
     def save(self):
-        self._prepare()
-        _atomic(self.root / "drafts.json", json.dumps(self.changes).encode())
+        with self._lock:
+            self._prepare()
+            data = json.dumps(self.changes)
+            _atomic(self.root / "drafts.json", data.encode())
+            self._sweep(data)
+
+    def _sweep(self, data):
+        """Hapus blob yang tidak dirujuk draft mana pun, agar disk tidak menumpuk."""
+        keep = set(re.findall(r"[0-9a-f]{40}", data)) | self._fresh
+        for blob in (self.root / "blobs").iterdir():
+            if re.fullmatch(r"[0-9a-f]{40}", blob.name) and blob.name not in keep:
+                blob.unlink(missing_ok=True)
+
+    def claim(self, sha):
+        """Dipanggil setelah blob tercatat di draft."""
+        self._fresh.discard(sha)
 
     def put_blob(self, data):
         self._prepare()
         sha = blob_sha(data)
-        _atomic(self.root / "blobs" / sha, data)
+        with self._lock:
+            self._fresh.add(sha)
+            _atomic(self.root / "blobs" / sha, data)
         return sha
 
     def put_file(self, source):
@@ -69,7 +90,9 @@ class Drafts:
         try:
             shutil.copyfile(source, tmp)
             sha = file_digest(tmp, "sha1", b"blob %d\0" % os.path.getsize(tmp))
-            os.replace(tmp, self.root / "blobs" / sha)
+            with self._lock:
+                self._fresh.add(sha)
+                os.replace(tmp, self.root / "blobs" / sha)
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
@@ -89,6 +112,7 @@ class Drafts:
             items[path] = {"base": base, "sha": sha, "mode": mode, "type": kind}
         if not items:
             del self.changes[repo]
+        self.claim(sha)
 
     def pending(self, repo):
         return dict(self.changes.get(repo, {}))
@@ -100,5 +124,3 @@ class Drafts:
         if not items:
             self.changes.pop(repo, None)
         self.save()
-        if not self.changes:
-            shutil.rmtree(self.root / "blobs", ignore_errors=True)

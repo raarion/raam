@@ -1,9 +1,9 @@
 """Baris merek: logo, menu, pencarian cepat (Ctrl+K), bantuan, dan identitas."""
-import getpass
 from pathlib import Path
 
 from gi.repository import Gtk
 
+from ..core import identity
 from ..core.online import DRIVE_ROOT, is_drive, is_online
 from . import brand
 
@@ -55,8 +55,7 @@ class BrandbarMixin:
         self._hits = []
 
     def display_name(self):
-        github = self.plugins.providers.get("github")
-        return (github and github.user) or getpass.getuser()
+        return identity.display_name()
 
     def focus_search(self):
         self.finder.grab_focus()

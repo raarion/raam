@@ -1,5 +1,7 @@
 from gi.repository import Gdk, Gtk
 
+from .. import __version__
+
 from .brand import logo
 
 CTRL, SHIFT, ALT = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
@@ -122,7 +124,7 @@ class MenubarMixin:
             self._error(f"Plugin '{label}' gagal: {exc}")
 
     def _about(self):
-        d = Gtk.AboutDialog(transient_for=self, modal=True, program_name="RAAM", logo=logo(96), version="0.12.1",
+        d = Gtk.AboutDialog(transient_for=self, modal=True, program_name="RAAM", logo=logo(96), version=__version__,
                             comments="File manager dan hub penyimpanan berbasis plugin.")
         d.run()
         d.destroy()

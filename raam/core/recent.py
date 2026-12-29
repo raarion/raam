@@ -4,12 +4,14 @@ import os
 import time
 from pathlib import Path
 
+from .paths import data_path
+
 LIMIT = 8
 
 
 class Recent:
     def __init__(self, path=None):
-        self.path = Path(path) if path else Path.home() / ".local" / "share" / "raam" / "recent.json"
+        self.path = Path(path) if path else data_path("recent.json")
         try:
             self.items = [i for i in json.loads(self.path.read_text()) if isinstance(i.get("path"), str)]
         except (OSError, ValueError, AttributeError, TypeError):

@@ -260,7 +260,7 @@ class DashboardMixin:
     def _hero(self):
         head = Gtk.Box(spacing=12)
         titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        titles.add(self._label(f"Selamat datang kembali, {self.display_name()}", "page-title", ellipsize=3))
+        titles.add(self._label(f"Selamat datang kembali, Boss {self.display_name()}", "page-title", ellipsize=3))
         titles.add(self._label("Semua penyimpananmu dalam satu tempat.", "meta-caption"))
         head.pack_start(titles, True, True, 0)
         new = Gtk.MenuButton(valign=Gtk.Align.CENTER)

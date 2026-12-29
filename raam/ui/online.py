@@ -267,7 +267,9 @@ class OnlineMixin:
         model, rows = view.get_selection().get_selected_rows()
         chosen = [model[r][1] for r in rows]
         dialog.destroy()
-        if answer == 1 and chosen and self._resolve_unsaved():
+        if answer == 1 and chosen and (self._busy or self._task or self._transfer):
+            self._error("Tunggu proses yang sedang berjalan sebelum membuang draft.")
+        elif answer == 1 and chosen and self._resolve_unsaved():
             self.online.drafts.discard(repo, chosen)
             self._reset_editor()
             if not self.storage.is_dir(str(self.current_path)):
