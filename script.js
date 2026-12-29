@@ -1,91 +1,50 @@
-/* ============ Mobile nav toggle ============ */
-const navToggle = document.querySelector('.nav__toggle');
-const navLinks = document.querySelector('.nav__links');
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const all = (s) => [...document.querySelectorAll(s)];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-if (navToggle && navLinks) {
-  navToggle.addEventListener('click', () => {
-    const open = navLinks.classList.toggle('is-open');
-    navToggle.setAttribute('aria-expanded', String(open));
-  });
-}
+  const toggle = $(".nav__toggle"), menu = $(".nav__links");
+  toggle?.addEventListener("click", () => toggle.setAttribute("aria-expanded", menu.classList.toggle("open")));
+  menu?.addEventListener("click", (e) => { if (e.target.closest("a")) { menu.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); } });
 
-/* Close mobile menu when a link is clicked */
-document.querySelectorAll('.nav__links a').forEach(a => {
-  a.addEventListener('click', () => {
-    navLinks?.classList.remove('is-open');
-    navToggle?.setAttribute('aria-expanded', 'false');
-  });
-});
-
-/* ============ Nav scroll state ============ */
-const nav = document.querySelector('.nav');
-if (nav) {
+  // paralaks: jendela mendatar saat digulir, miring halus mengikuti kursor
+  const frame = $(".window"), ticket = $(".ticket");
   const onScroll = () => {
-    nav.classList.toggle('is-scrolled', window.scrollY > 12);
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-}
-
-/* ============ Copy install command ============ */
-document.querySelectorAll('.install__copy').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    const container = btn.closest('.install');
-    const cmd = container?.querySelector('.install__cmd')?.textContent?.trim();
-    if (!cmd) return;
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(cmd);
-      } else {
-        // Fallback for older browsers / non-secure contexts
-        const ta = document.createElement('textarea');
-        ta.value = cmd;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      const prev = btn.textContent;
-      btn.textContent = 'Copied!';
-      btn.classList.add('is-copied');
-      setTimeout(() => {
-        btn.textContent = prev;
-        btn.classList.remove('is-copied');
-      }, 1800);
-    } catch (err) {
-      btn.textContent = 'Failed';
-      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    $(".nav")?.classList.toggle("scrolled", scrollY > 10);
+    if (calm) return;
+    if (frame && innerWidth > 860) frame.style.setProperty("--lift", `${Math.max(0, 7 - scrollY / 60)}deg`);
+    if (ticket && innerWidth > 860) {
+      const box = ticket.parentElement.getBoundingClientRect();
+      ticket.style.setProperty("--drift", `${(box.top + box.height / 2 - innerHeight / 2) * 0.08}px`);
     }
-  });
-});
-
-/* ============ Scroll reveal ============ */
-const reveals = document.querySelectorAll('.reveal');
-if ('IntersectionObserver' in window && reveals.length) {
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        io.unobserve(entry.target);
-      }
+  };
+  addEventListener("scroll", () => requestAnimationFrame(onScroll), { passive: true });
+  onScroll();
+  const stage = $("[data-tilt]");
+  if (stage && !calm && matchMedia("(pointer: fine)").matches) {
+    stage.addEventListener("pointermove", (e) => {
+      const r = stage.getBoundingClientRect();
+      frame.style.setProperty("--rx", `${((e.clientX - r.left) / r.width - 0.5) * 4}deg`);
+      frame.style.setProperty("--ry", `${(0.5 - (e.clientY - r.top) / r.height) * 3}deg`);
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    stage.addEventListener("pointerleave", () => { frame.style.setProperty("--rx", "0deg"); frame.style.setProperty("--ry", "0deg"); });
+  }
 
-  reveals.forEach(el => io.observe(el));
-} else {
-  reveals.forEach(el => el.classList.add('is-visible'));
-}
+  const press = (group, chosen) => group.forEach((b) => b.setAttribute("aria-pressed", b === chosen));
+  const shot = $("#shot"), tabs = all("[data-shot]");
+  tabs.forEach((tab) => tab.addEventListener("click", () => { press(tabs, tab); shot.src = tab.dataset.shot; shot.alt = "RAAM: " + tab.textContent; }));
 
-/* ============ Feature card pointer glow ============ */
-document.querySelectorAll('.card').forEach(card => {
-  card.addEventListener('pointermove', (e) => {
-    const r = card.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * 100;
-    const y = ((e.clientY - r.top) / r.height) * 100;
-    card.style.setProperty('--x', `${x}%`);
-    card.style.setProperty('--y', `${y}%`);
+  const steps = all(".step"), state = $("#state");
+  steps.forEach((step) => step.addEventListener("click", () => {
+    press(steps, step);
+    state.textContent = step.dataset.state;
+    state.classList.remove("pop"); void state.offsetWidth; state.classList.add("pop");
+  }));
+
+  $("#copy")?.addEventListener("click", async (e) => {
+    const button = e.currentTarget, label = button.textContent;
+    try { await navigator.clipboard.writeText($("#cmd").textContent); button.textContent = button.dataset.done; }
+    catch { getSelection().selectAllChildren($("#cmd")); }
+    setTimeout(() => (button.textContent = label), 1600);
   });
-});
+})();

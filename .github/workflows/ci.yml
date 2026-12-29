@@ -12,6 +12,6 @@ jobs:
       - name: Paket sistem
         run: sudo apt-get update && sudo apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-secret-1 xvfb pyflakes3 git
       - name: Lint
-        run: pyflakes3 raam tests
+        run: pyflakes3 raam tests tools
       - name: Tes
         run: xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -t .

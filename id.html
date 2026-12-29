@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAAM: pengelola file Linux untuk komputer, GitHub, dan Google Drive</title>
+<meta name="description" content="Pengelola file Linux gratis dan sumber terbuka yang menyatukan disk, GitHub, dan Google Drive, dengan draft yang kamu tinjau dulu.">
+<link rel="canonical" href="https://raarion.github.io/raam/id.html">
+<link rel="alternate" hreflang="en" href="https://raarion.github.io/raam/">
+<link rel="alternate" hreflang="id" href="https://raarion.github.io/raam/id.html">
+<link rel="alternate" hreflang="x-default" href="https://raarion.github.io/raam/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RAAM">
+<meta property="og:title" content="RAAM: pengelola file Linux untuk komputer, GitHub, dan Google Drive">
+<meta property="og:description" content="Pengelola file Linux gratis dan sumber terbuka yang menyatukan disk, GitHub, dan Google Drive, dengan draft yang kamu tinjau dulu.">
+<meta property="og:url" content="https://raarion.github.io/raam/id.html">
+<meta property="og:image" content="https://raarion.github.io/raam/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14060a">
+<link rel="icon" type="image/svg+xml" href="assets/logo-raam.svg">
+<link rel="apple-touch-icon" href="assets/logo-raam.png">
+<link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "RAAM", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Linux", "softwareVersion": "0.12.1", "url": "https://raarion.github.io/raam/id.html", "downloadUrl": "https://github.com/raarion/raam", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "image": "https://raarion.github.io/raam/assets/og-image.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "RAAM berjalan di sistem apa?", "acceptedAnswer": {"@type": "Answer", "text": "Linux dengan Python 3.10+ dan GTK 3. Dikembangkan di Linux Mint. Windows dan macOS belum didukung."}}, {"@type": "Question", "name": "Aplikasinya berbahasa apa?", "acceptedAnswer": {"@type": "Answer", "text": "Antarmukanya saat ini berbahasa Indonesia. Versi bahasa Inggris belum tersedia."}}, {"@type": "Question", "name": "Apakah gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Ya. RAAM bersumber terbuka dengan lisensi GPL-3.0."}}, {"@type": "Question", "name": "Bagaimana menghubungkan GitHub dan Drive?", "acceptedAnswer": {"@type": "Answer", "text": "GitHub memakai personal access token yang kamu buat. Drive memakai rclone dengan client ID Google milikmu."}}, {"@type": "Question", "name": "Amankah memindahkan file?", "acceptedAnswer": {"@type": "Answer", "text": "RAAM memeriksa tujuan sebelum menyentuh sumber. Meski begitu, ini perangkat lunak muda, jadi tetap simpan cadangan."}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">Lompat ke isi</a>
+<header class="nav">
+  <div class="wrap nav__in">
+    <a class="brand" href="id.html"><img src="assets/logo-raam.svg" alt="" width="34" height="34"><b>RAAM</b></a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav__links" id="menu"><li><a href="id.html#features">Fitur</a></li><li><a href="id.html#drafts">Draft</a></li><li><a href="id.html#install">Pasang</a></li><li><a href="id.html#faq">Tanya jawab</a></li>
+      <li><a class="lang" href="index.html" hreflang="en" lang="en">English</a></li>
+      <li><a class="btn btn--small" href="https://github.com/raarion/raam">GitHub</a></li>
+    </ul>
+  </div>
+</header>
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <h1>One room.<br>Every storage.</h1>
+    <p class="lead">RAAM adalah pengelola file Linux yang menyatukan komputermu, GitHub, dan Google Drive dalam satu jendela, dan tidak mengirim apa pun sebelum kamu setuju.</p>
+    <p class="actions"><a class="btn" href="#install">Pasang RAAM</a><a class="btn btn--ghost" href="https://github.com/raarion/raam">Lihat kode sumber</a></p>
+    <p class="muted">Versi 0.12.1, Linux, GPL-3.0</p>
+    <svg class="wires" viewBox="0 0 900 120" aria-hidden="true" preserveAspectRatio="none">
+      <path class="w-local" d="M90 0C90 80 450 40 450 120"/><path class="w-github" d="M450 0V120"/><path class="w-drive" d="M810 0C810 80 450 40 450 120"/>
+    </svg>
+    <div class="stage" data-tilt>
+      <figure class="window"><img id="shot" src="assets/screens/dashboard-dark.webp" width="1280" height="800" fetchpriority="high"
+        alt="RAAM menampilkan kartu penyimpanan dan draft yang menunggu"></figure>
+    </div>
+    <div class="tabs" role="group" aria-label="Pilih tangkapan layar"><button type="button" data-shot="assets/screens/dashboard-dark.webp" aria-pressed="true">Dashboard</button><button type="button" data-shot="assets/screens/dashboard-light.webp" aria-pressed="false">Tema terang</button><button type="button" data-shot="assets/screens/github-dark.webp" aria-pressed="false">GitHub online</button><button type="button" data-shot="assets/screens/files-light.webp" aria-pressed="false">Pengelola file</button></div>
+    <p class="muted center">Tangkapan layar asli aplikasi dengan data contoh.</p>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>Tiga ruang, satu pintu</h2>
+    <div class="rooms"><article class="room room--local"><span class="dot"></span><h3>Komputermu</h3><p>Pengelola file lengkap: pratinjau, edit teks, Trash, arsip, bookmark, seret dan lepas.</p></article><article class="room room--github"><span class="dot"></span><h3>GitHub</h3><p>Jelajah tanpa clone. Edit, ganti nama, unggah, lalu kirim semuanya sebagai satu commit. Salinan offline hanya kalau kamu mau.</p></article><article class="room room--drive"><span class="dot"></span><h3>Google Drive</h3><p>Jelajah lewat remote rclone milikmu. Perubahan menunggu sebagai draft, dan yang dihapus masuk Sampah Drive.</p></article></div>
+    <div class="grid"><div><h3>Salin dan pindah ke mana saja</h3><p>Antara komputer, GitHub, dan Drive. Saat memindahkan, sumber baru dihapus setelah tujuan terbukti utuh.</p></div><div><h3>File besar</h3><p>Sampai 5 GB per file ke Drive, dengan progres dan tombol batal. Batas GitHub 100 MiB per file repo tetap berlaku.</p></div><div><h3>Disk tetap lega</h3><p>Pratinjau tinggal di cache yang dibatasi. Salinan offline ditampilkan beserta ukuran dan apa yang hilang kalau dihapus.</p></div><div><h3>Plugin</h3><p>Matikan fitur, atau tambahkan milikmu dari satu file Python.</p></div><div><h3>Terang dan gelap</h3><p>Tema burgundy tersendiri, dengan dashboard yang menunjukkan apa yang menunggu dikirim.</p></div><div><h3>Tanpa akun RAAM</h3><p>Tanpa server kami, tanpa analitik. Komputermu berbicara langsung dengan layanan yang kamu hubungkan.</p></div></div>
+  </div>
+</section>
+
+<section class="band band--wine" id="drafts">
+  <div class="wrap split">
+    <div>
+      <h2>Perubahanmu menunggu kamu</h2>
+      <ol class="steps"><li><button type="button" class="step" data-state="README.md diubah" aria-pressed="true"><b>Edit</b><span>Ubah file seolah ada di komputermu. RAAM menyimpan salinan sementara, bukan tumpukan unduhan.</span></button></li><li><button type="button" class="step" data-state="2 perubahan menunggu" aria-pressed="false"><b>Tinjau</b><span>Lihat semua perubahan yang menunggu dalam satu daftar, dan buang yang tidak jadi.</span></button></li><li><button type="button" class="step" data-state="Terkirim sebagai satu commit" aria-pressed="false"><b>Kirim</b><span>Tidak ada yang berubah di server sampai kamu menekan Kirim. Kalau file di sana sudah berubah, RAAM tidak menimpanya diam-diam.</span></button></li></ol>
+    </div>
+    <div class="ticket" aria-live="polite">
+      <p><span class="dot dot--github"></span> raarion/raam</p>
+      <ul><li>README.md</li><li>docs/roadmap.md</li></ul>
+      <p class="ticket__state" id="state">README.md diubah</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap narrow">
+    <h2>Pasang</h2>
+    <div class="cmd"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/raarion/raam/main/install-raam.sh | bash</code><button type="button" id="copy" data-done="Tersalin">Salin</button></div>
+    <p>Installer bertanya dulu sebelum memasang paket sistem. Kamu bisa <a href="https://github.com/raarion/raam/blob/main/install-raam.sh">membacanya dulu</a>. Untuk Drive kamu juga butuh rclone.</p>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap narrow"><h2>Pertanyaan</h2><details><summary>RAAM berjalan di sistem apa?</summary><p>Linux dengan Python 3.10+ dan GTK 3. Dikembangkan di Linux Mint. Windows dan macOS belum didukung.</p></details><details><summary>Aplikasinya berbahasa apa?</summary><p>Antarmukanya saat ini berbahasa Indonesia. Versi bahasa Inggris belum tersedia.</p></details><details><summary>Apakah gratis?</summary><p>Ya. RAAM bersumber terbuka dengan lisensi GPL-3.0.</p></details><details><summary>Bagaimana menghubungkan GitHub dan Drive?</summary><p>GitHub memakai personal access token yang kamu buat. Drive memakai rclone dengan client ID Google milikmu.</p></details><details><summary>Amankah memindahkan file?</summary><p>RAAM memeriksa tujuan sebelum menyentuh sumber. Meski begitu, ini perangkat lunak muda, jadi tetap simpan cadangan.</p></details></div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap foot__in">
+    <p class="brand"><img src="assets/logo-raam.svg" alt="" width="28" height="28"><b>RAAM</b> <span>One room. Every storage.</span></p>
+    <p><a href="privacy-id.html">Privasi</a> <a href="terms-id.html">Ketentuan</a> <a href="https://github.com/raarion/raam/blob/main/CHANGELOG.md">Catatan rilis</a> <a href="https://github.com/raarion/raam/issues">Laporkan masalah</a></p>
+    <p class="muted">© 2026 RAAM contributors. GPL-3.0.</p>
+  </div>
+</footer>
+<script src="script.js" defer></script>
+</body>
+</html>
