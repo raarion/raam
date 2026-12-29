@@ -1,3 +1,4 @@
+from ..i18n import tr
 from pathlib import Path
 
 from gi.repository import Gtk
@@ -11,8 +12,8 @@ class EditorMixin:
         if not (self.editor_file and self.editor_dirty):
             return True
         dlg = Gtk.MessageDialog(transient_for=self, message_type=Gtk.MessageType.WARNING,
-                                text=f"Simpan perubahan pada {self.editor_file.name}?")
-        dlg.add_buttons("Buang", 1, "Batal", 2, "Simpan", 3)
+                                text=tr('Simpan perubahan pada {}?').format(self.editor_file.name))
+        dlg.add_buttons(tr('Buang'), 1, tr('Batal'), 2, tr('Simpan'), 3)
         resp = dlg.run()
         dlg.destroy()
         if resp == 3:
@@ -33,17 +34,17 @@ class EditorMixin:
         self.btn_save_edit.set_sensitive(False)
         self.editor_view.set_editable(False)
         if size_bytes > MAX_EDITOR_BYTES:
-            self.editor_status.set_text("File terlalu besar untuk editor bawaan.")
+            self.editor_status.set_text(tr('File terlalu besar untuk editor bawaan.'))
             return
         try:
             data, revision = self.storage.read(str(path))
             if b"\0" in data:
-                raise ValueError("file biner")
+                raise ValueError(tr('file biner'))
             text = data.decode("utf-8")  # strict: jangan merusak encoding lain
             self._crlf = b"\r\n" in data
             self._revision = revision
         except (OSError, ValueError) as exc:
-            self.editor_status.set_text(f"Tidak bisa diedit: {exc}")
+            self.editor_status.set_text(tr('Tidak bisa diedit: {}').format(exc))
             return
         self.editor_buf.set_text(text.replace("\r\n", "\n"))
         self.editor_view.set_editable(True)
@@ -62,8 +63,8 @@ class EditorMixin:
             return
         lines = self.editor_buf.get_line_count()
         chars = self.editor_buf.get_char_count()
-        flag = " • belum disimpan" if self.editor_dirty else " • tersimpan"
-        self.editor_status.set_text(f"{self.editor_file.name}  |  {lines} baris, {chars} karakter{flag}")
+        flag = tr(' • belum disimpan') if self.editor_dirty else tr(' • tersimpan')
+        self.editor_status.set_text(tr('{}  |  {} baris, {} karakter{}').format(self.editor_file.name, lines, chars, flag))
 
     def save_editor_file(self):
         f = self.editor_file
@@ -77,11 +78,11 @@ class EditorMixin:
             try:
                 self._revision = self.storage.write(str(f), data, self._revision)
             except Conflict:
-                if not self._confirm("File berubah di disk", "File diubah/dipindah program lain. Tetap tulis?"):
+                if not self._confirm(tr('File berubah di disk'), tr('File diubah/dipindah program lain. Tetap tulis?')):
                     return
                 self._revision = self.storage.write(str(f), data)
             self.editor_dirty = False
             self.btn_save_edit.set_sensitive(False)
             self._update_editor_status()
         except OSError as exc:
-            self._error(f"Gagal menyimpan: {exc}")
+            self._error(tr('Gagal menyimpan: {}').format(exc))

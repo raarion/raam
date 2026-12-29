@@ -1,3 +1,4 @@
+from ..i18n import tr
 import os
 from datetime import datetime
 from pathlib import Path
@@ -121,7 +122,7 @@ class NavigationMixin:
         try:
             resolved = Path(self.storage.normalize(str(target)))
             if not self.storage.is_dir(str(resolved)):
-                self._error(f"Bukan folder: {resolved}")
+                self._error(tr('Bukan folder: {}').format(resolved))
                 return
             self.current_path = resolved
             self.path_entry.set_text(str(resolved))
@@ -167,7 +168,7 @@ class NavigationMixin:
         try:
             entries = self.storage.list(str(self.current_path))
         except PermissionError:
-            self.status_label.set_text(f"Permission denied: {self.current_path}")
+            self.status_label.set_text(tr('Akses ditolak: {}').format(self.current_path))
             return
 
         query = self.search_entry.get_text().strip().lower()
@@ -208,12 +209,12 @@ class NavigationMixin:
         for row in self.file_store:
             if Path(row[8]) in keep:
                 self.file_view.get_selection().select_iter(row.iter)
-        self.empty_label.set_text("Tidak ada yang cocok dengan filter" if query else "Folder ini masih kosong")
+        self.empty_label.set_text(tr('Tidak ada yang cocok dengan filter') if query else tr('Folder ini masih kosong'))
         self.empty_label.set_visible(not rows)
         clip_txt = f" | Clip: {self.clipboard_mode} ({len(self.clipboard)})" if self.clipboard else ""
         if not self._task:
          self.status_label.set_text(
-            f"{len(rows)} item  •  {self.current_path}  •  Hidden: {'ON' if self.show_hidden else 'OFF'}{clip_txt}"
+            tr('{} item  •  {}  •  Hidden: {}{}').format(len(rows), self.current_path, 'ON' if self.show_hidden else 'OFF', clip_txt)
         )
 
     @staticmethod
@@ -233,6 +234,6 @@ class NavigationMixin:
             self.insp_title.set_text(self.current_path.name or "/")
             self.preview_meta.set_text(f"Folder  •  {self.current_path}")
             self.preview_stack.set_visible_child_name("info")
-            self.preview_fallback.set_text("Pilih file untuk melihat pratinjau atau mengedit teks.")
+            self.preview_fallback.set_text(tr('Pilih file untuk melihat pratinjau atau mengedit teks.'))
             return
         self.update_preview(selected[0])

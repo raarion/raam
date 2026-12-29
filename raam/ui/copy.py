@@ -1,4 +1,5 @@
 """Salin antar penyimpanan (lokal, GitHub, Drive). Ditumpuk paling atas."""
+from ..i18n import tr
 import tempfile
 from pathlib import Path
 
@@ -20,8 +21,8 @@ class CopyMixin:
         if not any(is_online(p) for p in paths):
             return super().set_clipboard(paths, mode)
         self.clipboard, self.clipboard_mode = list(paths), mode
-        verb = "disalin" if mode == "copy" else "dipotong"
-        self.status_label.set_text(f"{len(paths)} item {verb} ke clipboard")
+        verb = tr('disalin') if mode == "copy" else tr('dipotong')
+        self.status_label.set_text(tr('{} item {} ke clipboard').format(len(paths), verb))
 
     def paste_clipboard(self):
         items = self.clipboard or []
@@ -41,8 +42,8 @@ class CopyMixin:
         """Pindah di dalam penyimpanan online yang sama. True jika sudah ditangani."""
         if is_drive(dest) and all(is_drive(s) for s in sources):
             names = "\n".join(s.name for s in sources[:8])
-            if not self._confirm("Pindahkan di Drive (langsung diterapkan)",
-                                 f"{names}\nke {self._describe_place(dest)}"):
+            if not self._confirm(tr('Pindahkan di Drive (langsung diterapkan)'),
+                                 f"{names}\n{tr('ke ')}{self._describe_place(dest)}"):
                 return True
 
             def done(_=None):
@@ -53,7 +54,7 @@ class CopyMixin:
                     self.background(lambda: self.drive.load_list(path), lambda _r: self.refresh(),
                                     lambda: self.navigate(Path(DRIVE_ROOT)))
 
-            self.run_transfer("Memindahkan", lambda: drivemove.move(self.drive, sources, str(dest)),
+            self.run_transfer(tr('Memindahkan'), lambda: drivemove.move(self.drive, sources, str(dest)),
                               done, done, cancellable=False)
             return True
         repo = lambda p: self.online.split(str(p))[0]
@@ -62,27 +63,27 @@ class CopyMixin:
             def done(_):
                 self.clipboard = None
                 self.refresh()
-                self.status_label.set_text("Dipindahkan (draft, belum dikirim)")
+                self.status_label.set_text(tr('Dipindahkan (draft, belum dikirim)'))
 
             def job():
                 self.online.load_list(str(dest))
                 for source in sources:
                     self.online.move(str(source), str(dest))
 
-            self.run_transfer("Memindahkan", job, done, cancellable=False)
+            self.run_transfer(tr('Memindahkan'), job, done, cancellable=False)
             return True
         return False
 
     def _move_refusal(self, job, sources):
         if job.skipped:
-            return "Ada item yang dilewati, jadi sumber tidak boleh dihapus. Pakai Salin."
+            return tr('Ada item yang dilewati, jadi sumber tidak boleh dihapus. Pakai Salin.')
         if any(i.size < 0 for i in job.files):
-            return "Google Docs tidak bisa dipindahkan (formatnya akan berubah). Pakai Salin."
+            return tr('Google Docs tidak bisa dipindahkan (formatnya akan berubah). Pakai Salin.')
         for s in map(str, sources):
             if is_drive(s) and self.drive.pending:
-                return "Kirim atau buang draft Drive dulu."
+                return tr('Kirim atau buang draft Drive dulu.')
             if is_online(s) and not is_drive(s) and self.online.drafts.pending(self.online.split(s)[0]):
-                return "Kirim atau buang draft repo sumber dulu."
+                return tr('Kirim atau buang draft repo sumber dulu.')
         return None
 
     def cross_copy(self, sources, dest, move=False):
@@ -90,11 +91,11 @@ class CopyMixin:
         if not sources:
             return
         if self._busy or self._task or self._transfer or self.online.sending or self.drive.sending:
-            return self._error("Tunggu proses yang sedang berjalan.")
+            return self._error(tr('Tunggu proses yang sedang berjalan.'))
         if any(is_online(p) and not is_drive(p) for p in [*sources, dest]) and not self._github():
             return
         if str(dest) == ROOT:
-            return self._error("Pilih repo tujuan dulu.")
+            return self._error(tr('Pilih repo tujuan dulu.'))
         if move and all(s.parent == dest for s in sources):
             return
         if move and self._move_inside(sources, dest):
@@ -104,7 +105,7 @@ class CopyMixin:
         cache = self.online.cache.root.parent
         cache.mkdir(parents=True, exist_ok=True)
         folder = tempfile.TemporaryDirectory(dir=cache, prefix="salin-")
-        self.status_label.set_text("Menghitung yang akan disalin…")
+        self.status_label.set_text(tr('Menghitung yang akan disalin…'))
 
         sent_direct, seen = [], {}
 
@@ -127,33 +128,33 @@ class CopyMixin:
 
         def planned(job):
             where = self._describe_place(dest)
-            text = f"{len(job.files)} file ({human_size(job.total)}) ke {where}"
+            text = tr('{} file ({}) ke {}').format(len(job.files), human_size(job.total), where)
             names = [s.name for s in sources]
             text += "\n\n" + "\n".join(names[:8]) + ("\n…" if len(names) > 8 else "")
             if job.skipped:
-                text += "\n\nDilewati: " + ", ".join(job.skipped[:6])
+                text += "\n\n" + tr('Dilewati: ') + ", ".join(job.skipped[:6])
             if not job.items:
                 stop()
-                return self._error("Tidak ada yang bisa disalin.")
+                return self._error(tr('Tidak ada yang bisa disalin.'))
             if move:
                 why = self._move_refusal(job, sources)
                 if why:
                     stop()
                     return self._error(why)
-                after = {True: "Sumber lokal masuk Trash.", False: ""}[any(not is_online(s) for s in sources)]
+                after = {True: tr('Sumber lokal masuk Trash.'), False: ""}[any(not is_online(s) for s in sources)]
                 if is_online(dest):
-                    after += " Tujuan online langsung dikirim, bukan draft."
-                if not self._confirm("Pindahkan", f"{text}\n\nSumber dihapus setelah tujuan terbukti utuh. {after}"):
+                    after += tr(' Tujuan online langsung dikirim, bukan draft.')
+                if not self._confirm(tr('Pindahkan'), tr('{}\n\nSumber dihapus setelah tujuan terbukti utuh. {}').format(text, after)):
                     return stop()
                 job.draft, direct = not is_drive(dest), is_drive(dest)
                 if is_drive(dest) and self.drive._resolve(str(dest))["id"].startswith("new-"):
                     stop()
-                    return self._error("Kirim dulu folder tujuan yang masih draft.")
+                    return self._error(tr('Kirim dulu folder tujuan yang masih draft.'))
             else:
                 direct = self._ask_copy(text, job, dest)
                 if direct is None:
                     return stop()
-            self.run_transfer("Menyalin", lambda: fetch(job, direct),
+            self.run_transfer(tr('Menyalin'), lambda: fetch(job, direct),
                               lambda sent: finished(job, []) if direct else staged(job), stop)
 
         def fetch(job, direct):
@@ -183,40 +184,40 @@ class CopyMixin:
                 return []
 
             # draft online ditulis di thread latar; tombol kirim terkunci selama transfer
-            self.run_transfer("Menulis", write, lambda errors: finished(job, errors), stop)
+            self.run_transfer(tr('Menulis'), write, lambda errors: finished(job, errors), stop)
 
         def finished(job, errors):
             if move and not errors:
                 return finish_move(job)
             stop()
             done = len(job.files) - len(errors)
-            note = "  •  masuk draft, belum dikirim" if is_online(dest) and job.draft else ""
-            self.status_label.set_text(f"{max(done, 0)} file disalin{note}")
+            note = tr('  •  masuk draft, belum dikirim') if is_online(dest) and job.draft else ""
+            self.status_label.set_text(tr('{} file disalin{}').format(max(done, 0), note))
             if errors:
-                self._error("Sebagian gagal:\n" + "\n".join(errors[:8]))
+                self._error(tr('Sebagian gagal:\n') + "\n".join(errors[:8]))
 
         def finish_move(job):
             def job_():
                 if is_online(dest) and not is_drive(dest):
                     repo = self.online.split(str(dest))[0]
                     created = [self.online.split(i.target)[1] for i in job.files]
-                    self.online.send(repo, "Pindahkan lewat RAAM", created)
+                    self.online.send(repo, tr('Pindahkan lewat RAAM'), created)
                 if not sources_unchanged(sources, seen):
-                    raise OSError("Sumber berubah saat dipindahkan. Salinan sudah ada, sumber dibiarkan.")
+                    raise OSError(tr('Sumber berubah saat dipindahkan. Salinan sudah ada, sumber dibiarkan.'))
                 for number, source in enumerate(sources):
-                    progress.step(f"Membersihkan sumber: {source.name}", number / len(sources))
+                    progress.step(tr('Membersihkan sumber: {}').format(source.name), number / len(sources))
                     self._remove_source(source)
 
             def done(_):
                 stop()
                 self.clipboard = None
                 online = any(is_online(s) and not is_drive(s) for s in sources)
-                note = "; hapus di GitHub masuk draft, tekan Kirim draft" if online else ""
-                self.status_label.set_text(f"{len(job.files)} file dipindahkan{note}")
+                note = tr('; hapus di GitHub masuk draft, tekan Kirim draft') if online else ""
+                self.status_label.set_text(tr('{} file dipindahkan{}').format(len(job.files), note))
 
-            self.run_transfer("Menyelesaikan pemindahan", job_, done, stop, cancellable=False)
+            self.run_transfer(tr('Menyelesaikan pemindahan'), job_, done, stop, cancellable=False)
 
-        self.run_transfer("Menghitung", prepare, planned, stop)
+        self.run_transfer(tr('Menghitung'), prepare, planned, stop)
 
     def _remove_source(self, source):
         """Thread latar. Lokal: Trash. Drive: Sampah. GitHub: draft hapus."""
@@ -231,24 +232,24 @@ class CopyMixin:
         clashes = self.drive.send([ident])
         if clashes:
             self.drive.discard([ident])
-            raise OSError(f"{source.name}: salinan sudah ada, sumber tidak dihapus ({clashes[ident]}).")
+            raise OSError(tr('{}: salinan sudah ada, sumber tidak dihapus ({}).').format(source.name, clashes[ident]))
 
     def _ask_copy(self, text, job, dest):
         """None = batal, True = kirim langsung ke Drive, False = biasa (draft untuk online)."""
         job.draft = True
         big = is_drive(dest) and job.total > DIRECT_HINT_BYTES
         if big and not self.drive._resolve(str(dest))["id"].startswith("new-"):
-            dialog = Gtk.Dialog(title="Salin ke Google Drive", transient_for=self, modal=True)
-            for label, code in (("Batal", 0), ("Masuk draft", 1), ("Kirim langsung", 2)):
+            dialog = Gtk.Dialog(title=tr('Salin ke Google Drive'), transient_for=self, modal=True)
+            for label, code in ((tr('Batal'), 0), (tr('Masuk draft'), 1), (tr('Kirim langsung'), 2)):
                 dialog.add_button(label, code)
-            note = text + "\n\nKirim langsung tidak membuat salinan draft di disk."
+            note = text + tr('\n\nKirim langsung tidak membuat salinan draft di disk.')
             dialog.get_content_area().add(Gtk.Label(label=note, margin=18))
             dialog.show_all()
             answer = dialog.run()
             dialog.destroy()
             job.draft = answer != 2
             return None if answer not in (1, 2) else answer == 2
-        return False if self._confirm("Salin", text) else None
+        return False if self._confirm(tr('Salin'), text) else None
 
     def _describe_place(self, path):
         text = str(path)
@@ -259,15 +260,15 @@ class CopyMixin:
     def send_to(self):
         sources = self.get_selected_paths()
         if not sources:
-            return self._error("Pilih file atau folder dulu.")
-        dialog = Gtk.Dialog(title="Kirim salinan ke…", transient_for=self, modal=True)
-        dialog.add_button("Batal", Gtk.ResponseType.CANCEL)
-        dialog.add_button("Lanjut", Gtk.ResponseType.OK)
+            return self._error(tr('Pilih file atau folder dulu.'))
+        dialog = Gtk.Dialog(title=tr('Kirim salinan ke…'), transient_for=self, modal=True)
+        dialog.add_button(tr('Batal'), Gtk.ResponseType.CANCEL)
+        dialog.add_button(tr('Lanjut'), Gtk.ResponseType.OK)
         kind, entry = Gtk.ComboBoxText(), Gtk.Entry(width_chars=44)
-        for ident, label in (("local", "Komputer"), ("github", "GitHub"), ("drive", "Google Drive")):
+        for ident, label in (("local", tr('Komputer')), ("github", "GitHub"), ("drive", "Google Drive")):
             kind.append(ident, label)
-        hints = {"local": ("Folder tujuan", str(HOME)), "github": ("pemilik/repo/folder", ""),
-                 "drive": ("Folder di My Drive (kosong = akar)", "")}
+        hints = {"local": (tr('Folder tujuan'), str(HOME)), "github": ("pemilik/repo/folder", ""),
+                 "drive": (tr('Folder di My Drive (kosong = akar)'), "")}
 
         def changed(combo):
             placeholder, text = hints[combo.get_active_id()]
@@ -281,7 +282,7 @@ class CopyMixin:
         box.set_border_width(12)
         box.add(kind)
         box.add(entry)
-        moving = Gtk.CheckButton(label="Pindahkan (hapus sumber setelah terbukti utuh)")
+        moving = Gtk.CheckButton(label=tr('Pindahkan (hapus sumber setelah terbukti utuh)'))
         box.add(moving)
         dialog.show_all()
         answer, where, value = dialog.run(), kind.get_active_id(), entry.get_text().strip()
@@ -292,11 +293,11 @@ class CopyMixin:
         if where == "local":
             target = Path(value).expanduser()
             if not value or not target.is_absolute() or not target.is_dir():
-                return self._error("Folder tujuan tidak ditemukan.")
+                return self._error(tr('Folder tujuan tidak ditemukan.'))
         else:
             value = value.strip("/")
             if ".." in value.split("/") or (where == "github" and len(value.split("/")) < 2):
-                return self._error("Tulis tujuan sebagai pemilik/repo atau pemilik/repo/folder.")
+                return self._error(tr('Tulis tujuan sebagai pemilik/repo atau pemilik/repo/folder.'))
             base = ROOT if where == "github" else DRIVE_ROOT
             target = Path(f"{base}/{value}" if value else base)
         self.cross_copy(sources, target, move=move)

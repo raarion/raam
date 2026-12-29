@@ -1,4 +1,5 @@
 """Penyedia penyimpanan: file sistem lokal."""
+from ..i18n import tr
 import os
 import shutil
 import stat
@@ -11,7 +12,7 @@ from ..core.storage import Conflict, Entry, StorageProvider
 
 class LocalStorage(StorageProvider):
     id = "local"
-    name = "File sistem"
+    name = tr('File sistem')
     capabilities = frozenset({"local", "write", "delete", "trash"})
 
     def list(self, path):
@@ -47,7 +48,7 @@ class LocalStorage(StorageProvider):
     def rename(self, path, new_name):
         target = os.path.join(os.path.dirname(path), new_name)
         if os.path.lexists(target):
-            raise FileExistsError("Nama sudah dipakai.")
+            raise FileExistsError(tr('Nama sudah dipakai.'))
         os.rename(path, target)
         return target
 
@@ -89,8 +90,8 @@ class LocalStorage(StorageProvider):
             raise OSError(exc.message) from exc
 
 
-PLUGIN = {"id": "local_fs", "name": "File sistem", "required": True,
-          "description": "Akses file di komputer ini."}
+PLUGIN = {"id": "local_fs", "name": 'File sistem', "required": True,
+          "description": 'Akses file di komputer ini.'}
 
 
 def register(api):

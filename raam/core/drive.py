@@ -2,6 +2,7 @@
 
 Draft per item (kunci = ID Drive, atau "new-…"): parent, name, old (nama di server, None jika baru),
 data (sha isi baru), delete, folder, stamp (versi server saat pertama diubah)."""
+from ..i18n import tr
 import hashlib
 import os
 import tempfile
@@ -52,7 +53,7 @@ class OnlineDrive(StorageProvider):
         """{nama tampil: item gabungan server + draft}"""
         items = [] if folder.startswith("new-") else self.server.get(folder)
         if items is None:
-            raise OSError("Folder belum dimuat.")
+            raise OSError(tr('Folder belum dimuat.'))
         found, seen = {}, set()
 
         def put(ident, name, is_dir, size, rev, real):
@@ -86,7 +87,7 @@ class OnlineDrive(StorageProvider):
                 self._load(item["id"])
             found = self._children(item["id"])
             if part not in found:
-                raise FileNotFoundError(f"Tidak ditemukan: {part}")
+                raise FileNotFoundError(tr('Tidak ditemukan: {}').format(part))
             item = found[part]
         return item
 
@@ -98,7 +99,7 @@ class OnlineDrive(StorageProvider):
         """Jaringan: panggil dari thread latar."""
         item = self._resolve(path, fetch=True)
         if not item["dir"]:
-            raise OSError("Bukan folder.")
+            raise OSError(tr('Bukan folder.'))
         self._load(item["id"])
 
     def loaded(self, path):
@@ -134,7 +135,7 @@ class OnlineDrive(StorageProvider):
     def load_file(self, path):
         item = self._resolve(path)
         if item["size"] > DRIVE_MAX_BYTES:
-            raise OSError("File lebih dari 5 GB; belum bisa diambil lewat RAAM.")
+            raise OSError(tr('File lebih dari 5 GB; belum bisa diambil lewat RAAM.'))
         if self.cached(path):
             return
         self.cache.root.parent.mkdir(parents=True, exist_ok=True)
@@ -142,13 +143,13 @@ class OnlineDrive(StorageProvider):
             self.api.download(item["id"], tmp)
             files = [p for p in Path(tmp).iterdir() if p.is_file()]
             if len(files) != 1 or files[0].stat().st_size > DRIVE_MAX_BYTES:
-                raise OSError("Unduhan gagal atau file terlalu besar.")
+                raise OSError(tr('Unduhan gagal atau file terlalu besar.'))
             self.cache.put_file(self._key(path), str(path).rsplit("/", 1)[1], files[0])
 
     def fetch(self, path):
         found = self.cached(path)
         if not found:
-            raise OSError("File belum diunduh.")
+            raise OSError(tr('File belum diunduh.'))
         return str(found)
 
     def read(self, path):
@@ -168,9 +169,9 @@ class OnlineDrive(StorageProvider):
     # ---- draft ----
     def _editable(self, item):
         if self.sending:
-            raise OSError("Sedang mengirim draft. Tunggu selesai.")
+            raise OSError(tr('Sedang mengirim draft. Tunggu selesai.'))
         if "\t" in item["id"]:
-            raise OSError("Pintasan Drive tidak bisa diubah dari RAAM.")
+            raise OSError(tr('Pintasan Drive tidak bisa diubah dari RAAM.'))
 
     def _draft(self, item):
         """Draft untuk item yang sudah ada (dibuat jika belum)."""
@@ -186,7 +187,7 @@ class OnlineDrive(StorageProvider):
         parent = self._resolve(parent_path)
         self._editable(parent)
         if name in self._children(parent["id"]):
-            raise FileExistsError(f"Sudah ada: {name}")
+            raise FileExistsError(tr('Sudah ada: {}').format(name))
         sha = None if folder else (self.drafts.put_file(source) if source else self.drafts.put_blob(data))
         self.pending["new-" + uuid.uuid4().hex] = {
             "parent": parent["id"], "name": name, "old": None, "folder": folder, "delete": False, "stamp": None, "data": sha}
@@ -211,7 +212,7 @@ class OnlineDrive(StorageProvider):
         if revision is not None and item["rev"] != revision:
             raise Conflict(path)
         if item["dir"] or item["size"] < 0:
-            raise OSError("Google Docs/Sheets/Slides tidak bisa diedit dari RAAM.")
+            raise OSError(tr('Google Docs/Sheets/Slides tidak bisa diedit dari RAAM.'))
         sha = self.drafts.put_blob(data)
         self._draft(item)["data"] = sha
         self.drafts.claim(sha)
@@ -222,9 +223,9 @@ class OnlineDrive(StorageProvider):
         item = self._resolve(path)
         self._editable(item)
         if item["size"] < 0:
-            raise OSError("Ganti nama Google Docs/Sheets/Slides belum didukung.")
+            raise OSError(tr('Ganti nama Google Docs/Sheets/Slides belum didukung.'))
         if new_name in self._children(item["parent"]):
-            raise FileExistsError("Nama sudah dipakai.")
+            raise FileExistsError(tr('Nama sudah dipakai.'))
         self._draft(item)["name"] = new_name
         self.drafts.save()
         return f"{str(path).rsplit('/', 1)[0]}/{new_name}"
@@ -251,12 +252,12 @@ class OnlineDrive(StorageProvider):
     def describe(self, ident):
         d = self.pending[ident]
         if d["delete"]:
-            return "Hapus (ke Sampah)", d["old"]
+            return tr('Hapus (ke Sampah)'), d["old"]
         if d["old"] is None:
-            return ("Folder baru" if d["folder"] else "File baru"), d["name"]
-        parts = (["Ganti nama"] if d["name"] != d["old"] else []) + (["Ubah isi"] if d["data"] else [])
+            return (tr('Folder baru') if d["folder"] else tr('File baru')), d["name"]
+        parts = ([tr('Ganti nama')] if d["name"] != d["old"] else []) + ([tr('Ubah isi')] if d["data"] else [])
         name = f"{d['old']} → {d['name']}" if d["name"] != d["old"] else d["name"]
-        return " + ".join(parts) or "Tanpa perubahan", name
+        return " + ".join(parts) or tr('Tanpa perubahan'), name
 
     # ---- mengirim (thread latar) ----
     def send(self, only=None, force=()):
@@ -273,7 +274,7 @@ class OnlineDrive(StorageProvider):
                 if ident not in self.pending:
                     continue
                 if self.pending[ident]["parent"].startswith("new-"):
-                    clashes[ident] = "folder induknya belum terkirim"
+                    clashes[ident] = tr('folder induknya belum terkirim')
                     continue
                 progress.step(self.describe(ident)[1])
                 reason = self._send_one(ident, ident in force)
@@ -296,7 +297,7 @@ class OnlineDrive(StorageProvider):
             named.setdefault(i["Name"], []).append(i)
         blob = self.drafts.blob(d["data"]) if d["data"] else None
         if d["data"] and not blob:
-            return "isi draft hilang"
+            return tr('isi draft hilang')
 
         if d["old"] is None:
             same = named.get(d["name"], [])
@@ -304,10 +305,10 @@ class OnlineDrive(StorageProvider):
                 if not same:
                     self.api.mkdir(parent, d["name"])
                 elif not (force and len(same) == 1 and same[0]["IsDir"]):
-                    return "nama sudah ada di Drive"
+                    return tr('nama sudah ada di Drive')
                 made = [i for i in self.api.list(parent) if i["Name"] == d["name"] and i["IsDir"]]
                 if len(made) != 1:
-                    return "folder baru tidak bisa dikenali"
+                    return tr('folder baru tidak bisa dikenali')
                 for child in self.pending.values():
                     if child["parent"] == ident:
                         child["parent"] = made[0]["ID"]
@@ -317,7 +318,7 @@ class OnlineDrive(StorageProvider):
                     if len(same) == 1 and same[0].get("Hashes", {}).get("md5") == md5:
                         return self._done(ident)  # kiriman sebelumnya ternyata berhasil
                     if not (force and len(same) == 1 and not same[0]["IsDir"]):
-                        return "nama sudah ada di Drive"
+                        return tr('nama sudah ada di Drive')
                 self.api.upload(blob, parent, d["name"])
             return self._done(ident)
 
@@ -325,18 +326,18 @@ class OnlineDrive(StorageProvider):
         if server is None:
             if d["delete"]:
                 return self._done(ident)  # sudah tidak ada
-            return "sudah tidak ada di folder itu"
+            return tr('sudah tidak ada di folder itu')
         if len(named[server["Name"]]) > 1:
-            return "ada nama kembar di folder itu; rapikan di Drive dulu"
+            return tr('ada nama kembar di folder itu; rapikan di Drive dulu')
         if _stamp(server) != d["stamp"] and server["Name"] == d["old"] and not server["IsDir"] and not force:
-            return "berubah di Drive sejak kamu edit"
+            return tr('berubah di Drive sejak kamu edit')
         if d["delete"]:
             self.api.trash(parent, server["Name"], server["IsDir"])
             return self._done(ident)
         current = server["Name"]
         if current != d["name"]:
             if d["name"] in named:
-                return "nama tujuan sudah dipakai"
+                return tr('nama tujuan sudah dipakai')
             self.api.rename(parent, current, d["name"])
             d["old"] = d["name"]  # jika unggah berikutnya gagal, jangan ganti nama dua kali
             self.drafts.save()

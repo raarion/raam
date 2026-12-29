@@ -2,6 +2,7 @@
 
 Metode load_* memakai jaringan (panggil dari thread latar). Metode lain hanya membaca yang
 sudah dimuat, sehingga aman dipanggil dari thread GTK."""
+from ..i18n import tr
 from .drafts import Drafts
 from .storage import Conflict, Entry, StorageProvider
 
@@ -50,7 +51,7 @@ class OnlineGitHub(StorageProvider):
     def files(self, repo):
         """{path: (sha, ukuran, mode, jenis)} setelah draft diterapkan."""
         if repo not in self.repos:
-            raise OSError("Repo belum dimuat. Tekan Segarkan.")
+            raise OSError(tr('Repo belum dimuat. Tekan Segarkan.'))
         files = dict(self.repos[repo][2])
         for path, item in self.drafts.pending(repo).items():
             if item["sha"] is None:
@@ -73,7 +74,7 @@ class OnlineGitHub(StorageProvider):
             out[head] = Entry(head, f"{path}/{head}", bool(rest), 0 if rest else size, 0,
                               revision="" if rest else sha)
         if sub and not out:
-            raise FileNotFoundError(f"Tidak ditemukan: {sub}")
+            raise FileNotFoundError(tr('Tidak ditemukan: {}').format(sub))
         return list(out.values())
 
     def stat(self, path):
@@ -87,12 +88,12 @@ class OnlineGitHub(StorageProvider):
             return Entry(name, path, False, files[sub][1], 0, revision=files[sub][0])
         if any(f.startswith(sub + "/") for f in files):
             return Entry(name, path, True, 0, 0)
-        raise FileNotFoundError(f"Tidak ditemukan: {sub}")
+        raise FileNotFoundError(tr('Tidak ditemukan: {}').format(sub))
 
     def load_file(self, path):
         entry = self.stat(path)
         if entry.size > GITHUB_MAX_BYTES:
-            raise OSError("File lebih dari 100 MB. Simpan repo offline untuk membukanya.")
+            raise OSError(tr('File lebih dari 100 MB. Simpan repo offline untuk membukanya.'))
         if not self.cached(path):
             data = self.api.blob(self.rel(path), entry.revision)
             self.cache.put(entry.revision, entry.name, data)
@@ -109,7 +110,7 @@ class OnlineGitHub(StorageProvider):
     def fetch(self, path):
         found = self.cached(path)
         if not found:
-            raise OSError("File belum diunduh.")
+            raise OSError(tr('File belum diunduh.'))
         return str(found)
 
     def read(self, path):
@@ -125,10 +126,10 @@ class OnlineGitHub(StorageProvider):
     # ---- perubahan: semuanya hanya masuk draft ----
     def _target(self, path):
         if self.sending:
-            raise OSError("Sedang mengirim draft. Tunggu selesai.")
+            raise OSError(tr('Sedang mengirim draft. Tunggu selesai.'))
         repo, sub = self.split(path)
         if not sub or ".git" in sub.split("/") or ".." in sub.split("/"):
-            raise OSError("Path tidak bisa diubah.")
+            raise OSError(tr('Path tidak bisa diubah.'))
         return repo, sub
 
     def _stage(self, repo, path, sha, mode="100644", kind="blob"):
@@ -145,7 +146,7 @@ class OnlineGitHub(StorageProvider):
     def _new(self, path, data):
         repo, sub = self._target(path)
         if self._exists(path):
-            raise FileExistsError(f"Sudah ada: {sub}")
+            raise FileExistsError(tr('Sudah ada: {}').format(sub))
         self._stage(repo, sub, self.drafts.put_blob(data))
         self.drafts.save()
 
@@ -159,13 +160,13 @@ class OnlineGitHub(StorageProvider):
     def add_file(self, path, source):
         repo, sub = self._target(path)
         if self._exists(path):
-            raise FileExistsError(f"Sudah ada: {sub}")
+            raise FileExistsError(tr('Sudah ada: {}').format(sub))
         self._stage(repo, sub, self.drafts.put_file(source))
         self.drafts.save()
 
     def mkdir(self, path):
         if self._exists(path):
-            raise FileExistsError("Sudah ada.")
+            raise FileExistsError(tr('Sudah ada.'))
         self._new(f"{path}/.gitkeep", b"")  # git tidak menyimpan folder kosong
 
     def write(self, path, data, revision=None):
@@ -174,7 +175,7 @@ class OnlineGitHub(StorageProvider):
         if revision is not None and (not old or old[0] != revision):
             raise Conflict(path)
         if old and old[2] in ("120000", "160000"):
-            raise OSError("Symlink dan submodule tidak bisa diedit.")
+            raise OSError(tr('Symlink dan submodule tidak bisa diedit.'))
         sha = self.drafts.put_blob(data)
         self._stage(repo, sub, sha, old[2] if old else "100644")
         self.drafts.save()
@@ -183,7 +184,7 @@ class OnlineGitHub(StorageProvider):
     def _under(self, repo, sub):
         found = {p: f for p, f in self.files(repo).items() if p == sub or p.startswith(sub + "/")}
         if not found:
-            raise FileNotFoundError(f"Tidak ditemukan: {sub}")
+            raise FileNotFoundError(tr('Tidak ditemukan: {}').format(sub))
         return found
 
     def delete(self, path):
@@ -197,7 +198,7 @@ class OnlineGitHub(StorageProvider):
         target = f"{str(path).rsplit('/', 1)[0]}/{new_name}"
         new_sub = self._target(target)[1]
         if self._exists(target):
-            raise FileExistsError("Nama sudah dipakai.")
+            raise FileExistsError(tr('Nama sudah dipakai.'))
         for name, (sha, _size, mode, kind) in self._under(repo, sub).items():
             self._stage(repo, new_sub + name[len(sub):], sha, mode, kind)
             self._stage(repo, name, None, mode, kind)
@@ -209,11 +210,11 @@ class OnlineGitHub(StorageProvider):
         repo, sub = self._target(path)
         dest = self.split(folder)[1]
         if dest == sub or dest.startswith(sub + "/"):
-            raise OSError("Folder tidak bisa dipindahkan ke dalam dirinya sendiri.")
+            raise OSError(tr('Folder tidak bisa dipindahkan ke dalam dirinya sendiri.'))
         name = sub.rsplit("/", 1)[-1]
         new = f"{dest}/{name}" if dest else name
         if self._exists(f"{folder}/{name}"):
-            raise FileExistsError(f"{name} sudah ada di tujuan.")
+            raise FileExistsError(tr('{} sudah ada di tujuan.').format(name))
         for old, (sha, _size, mode, kind) in self._under(repo, sub).items():
             self._stage(repo, new + old[len(sub):], sha, mode, kind)
             self._stage(repo, old, None, mode, kind)
@@ -224,7 +225,7 @@ class OnlineGitHub(StorageProvider):
         def read_blob(sha):
             blob = self.drafts.blob(sha)
             if not blob:
-                raise OSError("Isi draft hilang. Buang draft itu lalu ulangi.")
+                raise OSError(tr('Isi draft hilang. Buang draft itu lalu ulangi.'))
             return blob.read_bytes()
 
         changes = self.drafts.pending(repo)

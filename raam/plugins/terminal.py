@@ -1,9 +1,10 @@
+from ..i18n import tr
 import shutil
 import subprocess
 
 from ..core.config import TERMINAL
 
-PLUGIN = {"id": "terminal", "name": "Buka Terminal", "description": "Buka terminal di folder aktif."}
+PLUGIN = {"id": "terminal", "name": 'Buka Terminal', "description": 'Buka terminal di folder aktif.'}
 
 
 def open_terminal(window, paths):
@@ -13,8 +14,8 @@ def open_terminal(window, paths):
         if shutil.which(term):
             subprocess.Popen([term], cwd=folder)
             return
-    window._error("Terminal tidak ditemukan. Atur variabel TERMINAL.")
+    window._error(tr('Terminal tidak ditemukan. Atur variabel TERMINAL.'))
 
 
 def register(api):
-    api.add_action("Buka Terminal di sini", open_terminal)
+    api.add_action(tr('Buka Terminal di sini'), open_terminal)

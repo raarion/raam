@@ -1,3 +1,4 @@
+from ..i18n import tr
 import shutil
 import threading
 from datetime import datetime
@@ -95,7 +96,7 @@ class DashboardMixin:
         return box
 
     def _overflow(self, actions):
-        button = Gtk.MenuButton(tooltip_text="Lainnya", relief=Gtk.ReliefStyle.NONE)
+        button = Gtk.MenuButton(tooltip_text=tr('Lainnya'), relief=Gtk.ReliefStyle.NONE)
         button.add(brand.image("dots", 16))
         menu = Gtk.Menu()
         for text, callback in actions:
@@ -148,44 +149,44 @@ class DashboardMixin:
                 self._dashboard_changed()
 
             self.background(lambda: github.list(""), done)
-        return f"{len(self._repos)} repo" if self._repos else "Terhubung"
+        return tr('{} repo').format(len(self._repos)) if self._repos else tr('Terhubung')
 
     def _storage_cards(self):
         use = shutil.disk_usage(HOME)
         yield self._storage_card(
-            "File sistem", "folder", human_size(use.free), f"bebas dari {human_size(use.total)}",
-            use.used / use.total, f"{human_size(use.used)} terpakai",
-            [("Buka", lambda: self.show_view("local"), "primary", "forward")])
+            tr('File sistem'), "folder", human_size(use.free), tr('bebas dari {}').format(human_size(use.total)),
+            use.used / use.total, tr('{} terpakai').format(human_size(use.used)),
+            [(tr('Buka'), lambda: self.show_view("local"), "primary", "forward")])
         github = self.plugins.providers.get("github")
         if github and github.user:
             waiting = sum(map(len, self.online.drafts.changes.values()))
             yield self._storage_card(
                 "GitHub", "github", f"@{github.user}", "", None,
-                f"{self._repo_count(github)}, {waiting} perubahan belum dikirim",
-                [("Daftar repo", self.show_repos, "chip", None), ("Repo baru", self.new_repo, "primary", "plus")],
-                badge="Terhubung", menu=[("Putuskan", self.disconnect_github)])
+                tr('{}, {} perubahan belum dikirim').format(self._repo_count(github), waiting),
+                [(tr('Daftar repo'), self.show_repos, "chip", None), (tr('Repo baru'), self.new_repo, "primary", "plus")],
+                badge=tr('Terhubung'), menu=[(tr('Putuskan'), self.disconnect_github)])
         elif github:
-            yield self._storage_card("GitHub", "github", "Belum", "terhubung", None,
-                                     "Sambungkan dengan personal access token.",
-                                     [("Hubungkan", self.connect_github, "primary", None)])
+            yield self._storage_card("GitHub", "github", tr('Belum'), tr('terhubung'), None,
+                                     tr('Sambungkan dengan personal access token.'),
+                                     [(tr('Hubungkan'), self.connect_github, "primary", None)])
         drive = self.plugins.providers.get("gdrive")
         if drive and drive.remote():
             used, total = self.drive_quota()
             yield self._storage_card(
                 "Google Drive", "drive", human_size(used) if total else "Drive",
-                f"dari {human_size(total)}" if total else "", min(1.0, used / total) if total else None,
-                f"{used * 100 // total}% dari kuota" if total else f"rclone: {drive.remote()}",
-                [("Buka Drive", self.open_drive, "primary", "forward")], badge="Terhubung",
-                menu=[("Perbarui kuota", self.refresh_quota)])
+                tr('dari {}').format(human_size(total)) if total else "", min(1.0, used / total) if total else None,
+                tr('{}% dari kuota').format(used * 100 // total) if total else f"rclone: {drive.remote()}",
+                [(tr('Buka Drive'), self.open_drive, "primary", "forward")], badge=tr('Terhubung'),
+                menu=[(tr('Perbarui kuota'), self.refresh_quota)])
         elif drive:
-            yield self._storage_card("Google Drive", "drive", "Belum", "disetel", None,
-                                     "Jalankan rclone config di terminal.", [])
+            yield self._storage_card("Google Drive", "drive", tr('Belum'), tr('disetel'), None,
+                                     tr('Jalankan rclone config di terminal.'), [])
         files, limit = self.online.cache.files(), self.online.cache.limit
         size = self.online.cache.size()
         yield self._storage_card(
-            "Cache", "cache", human_size(size), f"dari {human_size(limit)}", min(1.0, size / limit),
-            f"{size * 100 // limit}% terpakai, {len(files)} file",
-            [("Kelola", self.show_storage, "chip", None), ("Bersihkan", self.clear_cache, "primary", None)])
+            "Cache", "cache", human_size(size), tr('dari {}').format(human_size(limit)), min(1.0, size / limit),
+            tr('{}% terpakai, {} file').format(size * 100 // limit, len(files)),
+            [(tr('Kelola'), self.show_storage, "chip", None), (tr('Bersihkan'), self.clear_cache, "primary", None)])
 
     def _heading(self, inner, title, note):
         inner.add(self._label(title, "section-title"))
@@ -209,29 +210,29 @@ class DashboardMixin:
 
     def _draft_card(self):
         card, inner = self._panel()
-        self._heading(inner, "Pusat draft", "Perubahan yang belum dikirim. Tinjau dulu, baru kirim.")
+        self._heading(inner, tr('Pusat draft'), tr('Perubahan yang belum dikirim. Tinjau dulu, baru kirim.'))
         for repo, items in sorted(self.online.drafts.changes.items()):
             names = ", ".join(path.rsplit("/", 1)[-1] for path in sorted(items))
-            inner.add(self._list_row("github", repo, f"{len(items)} perubahan: {names}",
+            inner.add(self._list_row("github", repo, tr('{} perubahan: {}').format(len(items), names),
                                      lambda r=repo: self.browse_online(r, self.review_drafts), "Draft"))
         if self.drive.pending:
             names = ", ".join(self.drive.describe(i)[1] for i in list(self.drive.pending))
-            inner.add(self._list_row("drive", "Google Drive", f"{len(self.drive.pending)} perubahan: {names}",
+            inner.add(self._list_row("drive", "Google Drive", tr('{} perubahan: {}').format(len(self.drive.pending), names),
                                      self.drive_review, "Draft"))
         if not self.online.drafts.changes and not self.drive.pending:
-            inner.add(self._label("Semua sudah terkirim.", "row-title", margin_top=18))
-            inner.add(self._label("Edit file di GitHub atau Drive, dan perubahannya muncul di sini.",
+            inner.add(self._label(tr('Semua sudah terkirim.'), "row-title", margin_top=18))
+            inner.add(self._label(tr('Edit file di GitHub atau Drive, dan perubahannya muncul di sini.'),
                                   "meta-caption", wrap=True))
         return card
 
     def _quick_card(self):
         card, inner = self._panel()
-        self._heading(inner, "Aksi cepat", "Jalan pintas")
+        self._heading(inner, tr('Aksi cepat'), tr('Jalan pintas'))
         active = sum(self.plugins.is_enabled(i) for i in self.plugins.discover())
         for icon, title, note, callback in (
-                ("cache", "Kelola penyimpanan", "Cache dan salinan offline", self.show_storage),
-                ("plugin", "Kelola plugin", f"{active} plugin aktif", self.show_plugin_manager),
-                ("theme", "Ganti tema", "Saat ini: " + ("gelap" if self.dark else "terang"),
+                ("cache", tr('Kelola penyimpanan'), tr('Cache dan salinan offline'), self.show_storage),
+                ("plugin", tr('Kelola plugin'), tr('{} plugin aktif').format(active), self.show_plugin_manager),
+                ("theme", tr('Ganti tema'), tr('Saat ini: ') + (tr('gelap') if self.dark else tr('terang')),
                  self._switch_theme)):
             inner.add(self._list_row(icon, title, note, callback))
         return card
@@ -242,35 +243,35 @@ class DashboardMixin:
 
     def _recent_card(self):
         card, inner = self._panel()
-        self._heading(inner, "Terakhir dibuka", "File yang baru kamu buka atau simpan")
+        self._heading(inner, tr('Terakhir dibuka'), tr('File yang baru kamu buka atau simpan'))
         strip = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
                             min_children_per_line=2, column_spacing=10, row_spacing=10, homogeneous=True)
         for item in self.recent.items:
             path = Path(item["path"])
-            where = "Drive" if is_drive(path) else "GitHub" if is_online(path) else "Lokal"
+            where = "Drive" if is_drive(path) else "GitHub" if is_online(path) else tr('Lokal')
             kind = brand.icon_for_type(Gio.content_type_guess(path.name, None)[0])[5:-9]
             when = datetime.fromtimestamp(item.get("when", 0)).strftime("%d %b, %H:%M")
             strip.add(self._list_row(kind, path.name, f"{where}, {when}", lambda p=path: self.open_recent(p)))
         if self.recent.items:
             inner.add(strip)
         else:
-            inner.add(self._label("Belum ada. Klik dua kali sebuah file dan ia muncul di sini.", "meta-caption"))
+            inner.add(self._label(tr('Belum ada. Klik dua kali sebuah file dan ia muncul di sini.'), "meta-caption"))
         return card
 
     def _hero(self):
         head = Gtk.Box(spacing=12)
         titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        titles.add(self._label(f"Selamat datang kembali, Boss {self.display_name()}", "page-title", ellipsize=3))
-        titles.add(self._label("Semua penyimpananmu dalam satu tempat.", "meta-caption"))
+        titles.add(self._label(tr('Selamat datang kembali, Boss {}').format(self.display_name()), "page-title", ellipsize=3))
+        titles.add(self._label(tr('Semua penyimpananmu dalam satu tempat.'), "meta-caption"))
         head.pack_start(titles, True, True, 0)
         new = Gtk.MenuButton(valign=Gtk.Align.CENTER)
         new.get_style_context().add_class("primary")
         content = Gtk.Box(spacing=8)
         content.add(brand.image("plus", 14))
-        content.add(Gtk.Label(label="Draft baru"))
+        content.add(Gtk.Label(label=tr('Draft baru')))
         new.add(content)
         menu = Gtk.Menu()
-        for text, callback in (("Di repo GitHub…", self.show_repos), ("Di Google Drive…", self.open_drive)):
+        for text, callback in ((tr('Di repo GitHub…'), self.show_repos), (tr('Di Google Drive…'), self.open_drive)):
             item = Gtk.MenuItem(label=text)
             item.connect("activate", lambda _i, c=callback: c())
             menu.append(item)
@@ -300,7 +301,7 @@ class DashboardMixin:
         waiting = len(self.drive.pending) + sum(map(len, self.online.drafts.changes.values()))
         foot = Gtk.Box()
         foot.add(self._label(f"RAAM {__version__}", "meta-caption"))
-        foot.pack_end(self._label(f"{waiting} draft menunggu" if waiting else "Tidak ada draft tertunda",
+        foot.pack_end(self._label(tr('{} draft menunggu').format(waiting) if waiting else tr('Tidak ada draft tertunda'),
                                   "meta-caption"), False, False, 0)
         self.cards.attach(foot, 0, row + 2, columns, 1)
         self.cards.show_all()
@@ -312,7 +313,7 @@ class DashboardMixin:
         if not is_online(path) and not path.exists():
             self.recent.forget(str(path))
             self.refresh_dashboard()
-            return self._error("File itu sudah tidak ada.")
+            return self._error(tr('File itu sudah tidak ada.'))
         self.show_view("local")
         self._reveal = path
         if self.current_path == path.parent:
@@ -376,21 +377,21 @@ class DashboardMixin:
             self.refresh_dashboard()
 
     def connect_github(self):
-        token = self._ask("Hubungkan GitHub", "Tempel personal access token:", secret=True)
+        token = self._ask(tr('Hubungkan GitHub'), tr('Tempel personal access token:'), secret=True)
         if not token:
             return
         github = self.plugins.providers["github"]
 
         def done(user):
             if not secrets.save("github", token.strip()):
-                self._error("Keyring tidak tersedia. Token hanya dipakai sampai RAAM ditutup.")
+                self._error(tr('Keyring tidak tersedia. Token hanya dipakai sampai RAAM ditutup.'))
             self._dashboard_changed()
 
         self.background(lambda: github.connect(token), done)
 
     def disconnect_github(self):
         if self._busy:
-            return self._error("Tunggu proses GitHub selesai.")
+            return self._error(tr('Tunggu proses GitHub selesai.'))
         self.plugins.providers["github"].disconnect()
         secrets.clear("github")
         self.recent.forget("/@github")
@@ -411,12 +412,12 @@ class DashboardMixin:
     def new_repo(self):
         github = self.plugins.providers.get("github")
         if not github or not github.user:
-            return self._error("Hubungkan GitHub dulu lewat Dashboard.")
-        name = self._ask("Repo baru", "Nama repo:")
+            return self._error(tr('Hubungkan GitHub dulu lewat Dashboard.'))
+        name = self._ask(tr('Repo baru'), tr('Nama repo:'))
         if not name:
             return
         if not valid_name(name):
-            return self._error("Nama repo tidak valid.")
-        private = self._confirm("Visibilitas", "Jadikan privat?\n(Pilih tidak untuk repo publik.)")
+            return self._error(tr('Nama repo tidak valid.'))
+        private = self._confirm(tr('Visibilitas'), tr('Jadikan privat?\n(Pilih tidak untuk repo publik.)'))
         self.background(lambda: github.create_repo(name, private),
                         self.open_repo)

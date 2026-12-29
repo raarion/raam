@@ -1,4 +1,5 @@
 """Pemakaian disk oleh RAAM dan pemeriksaan sebelum menghapus salinan offline."""
+from ..i18n import tr
 import json
 import os
 import shutil
@@ -46,15 +47,15 @@ def risks(repo):
         status = git.run(repo, "status", "--porcelain", "--ignored", "--untracked-files=normal").splitlines()
         ignored = sum(line.startswith("!!") for line in status)
         checks = (
-            (len(status) - ignored, "file belum di-commit"),
+            (len(status) - ignored, tr('file belum di-commit')),
             (len(git.run(repo, "log", "--branches", "HEAD", "--not", "--remotes", "--oneline",
-                         check=False).stdout.splitlines()), "commit belum dikirim"),
+                         check=False).stdout.splitlines()), tr('commit belum dikirim')),
             (len(git.run(repo, "stash", "list").splitlines()), "stash"),
-            (ignored, "item diabaikan .gitignore (tidak ada di GitHub)"),
+            (ignored, tr('item diabaikan .gitignore (tidak ada di GitHub)')),
         )
         return [f"{n} {label}" for n, label in checks if n]
     except OSError:
-        return ["status tidak bisa diperiksa"]
+        return [tr('status tidak bisa diperiksa')]
 
 
 def workspaces(root=git.WORKSPACE):
@@ -73,7 +74,7 @@ def workspaces(root=git.WORKSPACE):
 def remove_workspace(path, root=git.WORKSPACE):
     path, root = Path(path), Path(root)
     if path.is_symlink() or path.parent.parent != root:
-        raise OSError("Hanya salinan di ruang kerja RAAM yang bisa dihapus.")
+        raise OSError(tr('Hanya salinan di ruang kerja RAAM yang bisa dihapus.'))
     shutil.rmtree(path)
     if not any(path.parent.iterdir()):
         path.parent.rmdir()

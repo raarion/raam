@@ -1,3 +1,4 @@
+from ..i18n import tr
 import mimetypes
 import shutil
 import stat
@@ -32,14 +33,14 @@ class PreviewMixin:
                 count = len(self.storage.list(str(path)))
             except OSError:
                 count = 0
-            self.preview_meta.set_text(f"Folder  •  {count} item  •  {mtime}  •  {mode}")
+            self.preview_meta.set_text(tr('Folder  •  {} item  •  {}  •  {}').format(count, mtime, mode))
             self.preview_stack.set_visible_child_name("info")
             self.preview_fallback.set_text(str(path))
             return
 
         if st.mode and not stat.S_ISREG(st.mode):
             self.preview_stack.set_visible_child_name("info")
-            self.preview_fallback.set_text("File khusus (pipe/socket/device), tidak dipratinjau.")
+            self.preview_fallback.set_text(tr('File khusus (pipe/socket/device), tidak dipratinjau.'))
             return
 
         try:  # isi dibaca dari salinan di disk; untuk file lokal = file itu sendiri
@@ -60,7 +61,7 @@ class PreviewMixin:
                 self.preview_stack.set_visible_child_name("image")
                 return
             except Exception as exc:
-                self.preview_buf.set_text(f"Gagal memuat gambar: {exc}")
+                self.preview_buf.set_text(tr('Gagal memuat gambar: {}').format(exc))
                 self.preview_stack.set_visible_child_name("text")
                 return
 
@@ -79,13 +80,13 @@ class PreviewMixin:
                     raw = fh.read(MAX_PREVIEW_BYTES)
                 text = raw.decode("utf-8", errors="replace").replace("\0", "�")
                 if st.size > MAX_PREVIEW_BYTES:
-                    text += f"\n\n[Dipangkas: menampilkan {human_size(MAX_PREVIEW_BYTES)} dari {size_str}]"
+                    text += tr('\n\n[Dipangkas: menampilkan {} dari {}]').format(human_size(MAX_PREVIEW_BYTES), size_str)
                 self.preview_buf.set_text(text)
                 self.preview_stack.set_visible_child_name("text")
                 self._load_into_editor(path, st.size)
                 return
             except Exception as exc:
-                self.preview_buf.set_text(f"Gagal membaca teks: {exc}")
+                self.preview_buf.set_text(tr('Gagal membaca teks: {}').format(exc))
                 self.preview_stack.set_visible_child_name("text")
                 return
 
@@ -130,11 +131,11 @@ class PreviewMixin:
             if path.suffix.lower() == ".zip":
                 with zipfile.ZipFile(path) as zf:
                     names = zf.namelist()[:300]
-                return f"ZIP ({len(names)} entri ditampilkan):\n\n" + "\n".join(names)
+                return tr('ZIP ({} entri ditampilkan):\n\n').format(len(names)) + "\n".join(names)
             if path.name.lower().endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz")):
                 with tarfile.open(path) as tf:
                     names = [m.name for m in tf.getmembers()[:300]]
-                return f"TAR ({len(names)} entri ditampilkan):\n\n" + "\n".join(names)
+                return tr('TAR ({} entri ditampilkan):\n\n').format(len(names)) + "\n".join(names)
         except Exception as exc:
-            return f"Gagal membaca arsip: {exc}"
+            return tr('Gagal membaca arsip: {}').format(exc)
         return None

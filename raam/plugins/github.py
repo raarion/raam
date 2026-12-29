@@ -1,4 +1,5 @@
 """Penyedia penyimpanan GitHub (REST API). Path: "" = daftar repo, "pemilik/repo/folder/file"."""
+from ..i18n import tr
 import base64
 import json
 import urllib.error
@@ -7,7 +8,7 @@ from urllib.parse import quote
 
 from ..core.storage import Conflict, Entry, StorageProvider
 
-PLUGIN = {"id": "github", "name": "GitHub", "description": "Jelajah, edit, unggah, dan buat repo."}
+PLUGIN = {"id": "github", "name": "GitHub", "description": 'Jelajah, edit, unggah, dan buat repo.'}
 API = "https://api.github.com"
 
 
@@ -50,7 +51,7 @@ class GitHubStorage(StorageProvider):
                 message = exc.reason
             raise GitHubError(exc.code, message) from exc
         except urllib.error.URLError as exc:
-            raise OSError(f"Tidak bisa menghubungi GitHub: {exc.reason}") from exc
+            raise OSError(tr('Tidak bisa menghubungi GitHub: {}').format(exc.reason)) from exc
         return json.loads(raw) if raw else None
 
     def connect(self, token):
@@ -69,7 +70,7 @@ class GitHubStorage(StorageProvider):
     def _split(path):
         parts = path.strip("/").split("/")
         if len(parts) < 2 or any(p in ("", ".", "..") for p in parts):
-            raise ValueError(f"path tidak valid: {path!r}")
+            raise ValueError(tr('path tidak valid: {!r}').format(path))
         return f"/repos/{quote(parts[0])}/{quote(parts[1])}", "/".join(parts[2:])
 
     def _contents(self, path):
@@ -92,14 +93,14 @@ class GitHubStorage(StorageProvider):
                 return []  # repo baru yang masih kosong
             raise
         if not isinstance(data, list):
-            raise OSError("Bukan folder.")
+            raise OSError(tr('Bukan folder.'))
         return [Entry(i["name"], f"{path}/{i['name']}", i["type"] == "dir", i["size"], 0, revision=i["sha"])
                 for i in data]
 
     def read(self, path):
         info = self._request("GET", self._contents(path))
         if isinstance(info, list) or info.get("type") != "file":
-            raise OSError("Hanya file biasa yang bisa dibuka.")
+            raise OSError(tr('Hanya file biasa yang bisa dibuka.'))
         if info.get("encoding") != "base64":  # file > 1 MB diambil lewat blob
             repo, _ = self._split(path)
             info = self._request("GET", f"{repo}/git/blobs/{info['sha']}")
@@ -122,7 +123,7 @@ class GitHubStorage(StorageProvider):
         root = self._request("GET", f"{repo}/git/commits/{head}")["tree"]["sha"]
         data = self._request("GET", f"{repo}/git/trees/{root}?recursive=1")
         if data.get("truncated"):
-            raise OSError("Repo terlalu besar untuk mode online. Gunakan Simpan offline.")
+            raise OSError(tr('Repo terlalu besar untuk mode online. Gunakan Simpan offline.'))
         return branch, head, {i["path"]: (i["sha"], i.get("size", 0), i["mode"], i["type"])
                               for i in data["tree"] if i["type"] != "tree"}
 
@@ -131,7 +132,7 @@ class GitHubStorage(StorageProvider):
         repo, _ = self._split(full)
         branch, head, files = self.tree(full)
         if not head:
-            raise OSError("Repo masih kosong. Gunakan Simpan offline untuk commit pertama.")
+            raise OSError(tr('Repo masih kosong. Gunakan Simpan offline untuk commit pertama.'))
         todo, clash = {}, []
         for path, item in changes.items():
             current = files[path][0] if path in files else None
@@ -141,8 +142,8 @@ class GitHubStorage(StorageProvider):
                 clash.append(path)
             todo[path] = item
         if clash:
-            raise OSError("Berubah di GitHub sejak kamu edit: " + ", ".join(clash[:8])
-                          + ". Buang draft itu di Tinjau draft, lalu ulangi.")
+            raise OSError(tr('Berubah di GitHub sejak kamu edit: ') + ", ".join(clash[:8])
+                          + tr('. Buang draft itu di Tinjau draft, lalu ulangi.'))
         if not todo:
             return
         known = {f[0] for f in files.values()}
@@ -165,7 +166,7 @@ class GitHubStorage(StorageProvider):
         """create=True: hanya file baru; GitHub menolak jika sudah ada."""
         if revision is None and not create:
             revision = self.read(path)[1]
-        body = {"message": f"{'Update' if revision else 'Add'} {path.split('/', 2)[2]} lewat RAAM",
+        body = {"message": tr('{} {} lewat RAAM').format('Update' if revision else 'Add', path.split('/', 2)[2]),
                 "content": base64.b64encode(data).decode()}
         if revision:
             body["sha"] = revision
@@ -179,7 +180,7 @@ class GitHubStorage(StorageProvider):
 
     def delete(self, path):
         sha = self._request("GET", self._contents(path))["sha"]
-        self._request("DELETE", self._contents(path), {"message": "Hapus file lewat RAAM", "sha": sha})
+        self._request("DELETE", self._contents(path), {"message": tr('Hapus file lewat RAAM'), "sha": sha})
 
     def create_repo(self, name, private=True):
         return self._request("POST", "/user/repos",

@@ -1,4 +1,5 @@
 """Baris merek: logo, menu, pencarian cepat (Ctrl+K), bantuan, dan identitas."""
+from ..i18n import tr
 from pathlib import Path
 
 from gi.repository import Gtk
@@ -32,13 +33,13 @@ class BrandbarMixin:
         self.user_label.get_style_context().add_class("userchip")
         self.user_label.set_valign(Gtk.Align.CENTER)
         inner.pack_end(self.user_label, False, False, 0)
-        helper = Gtk.Button(tooltip_text="Tentang RAAM", valign=Gtk.Align.CENTER)
+        helper = Gtk.Button(tooltip_text=tr('Tentang RAAM'), valign=Gtk.Align.CENTER)
         helper.add(brand.image("help", 18))
         helper.connect("clicked", lambda *_: self._about())
         inner.pack_end(helper, False, False, 0)
 
-        self.finder = Gtk.SearchEntry(placeholder_text="Cari…  Ctrl+K", width_chars=14, max_width_chars=34,
-                                      tooltip_text="Cari di file terakhir, bookmark, draft, dan repo",
+        self.finder = Gtk.SearchEntry(placeholder_text=tr('Cari…  Ctrl+K'), width_chars=14, max_width_chars=34,
+                                      tooltip_text=tr('Cari di file terakhir, bookmark, draft, dan repo'),
                                       valign=Gtk.Align.CENTER)
         self.finder.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "raam-search-symbolic")
         self.finder.connect("search-changed", lambda *_: self._search())
@@ -64,15 +65,15 @@ class BrandbarMixin:
         """(teks, aksi). Hanya hal yang sudah diketahui RAAM, tanpa memindai disk atau jaringan."""
         for item in self.recent.items:
             path = Path(item["path"])
-            where = "Drive" if is_drive(path) else "GitHub" if is_online(path) else "Lokal"
+            where = "Drive" if is_drive(path) else "GitHub" if is_online(path) else tr('Lokal')
             yield f"{path.name}  ({where})", lambda p=path: self.open_recent(p)
         for folder in self.bookmarks:
-            yield f"{folder}  (bookmark)", lambda p=Path(folder): (self.show_view("local"), self.navigate(p))
+            yield tr('{}  (bookmark)').format(folder), lambda p=Path(folder): (self.show_view("local"), self.navigate(p))
         for repo, items in self.online.drafts.changes.items():
             for name in items:
                 yield f"{name}  (draft {repo})", lambda r=repo: self.browse_online(r, self.review_drafts)
         for ident in list(self.drive.pending):
-            yield f"{self.drive.describe(ident)[1]}  (draft Drive)", self.drive_review
+            yield tr('{}  (draft Drive)').format(self.drive.describe(ident)[1]), self.drive_review
         for repo in self._repos:
             yield f"{repo}  (repo)", lambda r=repo: self.browse_online(r)
         yield f"Google Drive  ({DRIVE_ROOT[2:]})", self.open_drive
@@ -89,7 +90,7 @@ class BrandbarMixin:
             button.connect("clicked", lambda _b, a=action: self._open_hit(a))
             self.results_box.add(button)
         if not self._hits:
-            self.results_box.add(Gtk.Label(label="Tidak ada yang cocok.", margin=8))
+            self.results_box.add(Gtk.Label(label=tr('Tidak ada yang cocok.'), margin=8))
         self.results_box.show_all()
         self.results.popup()
 

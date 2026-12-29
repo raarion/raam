@@ -1,4 +1,5 @@
 """Google Drive lewat rclone. Penghapusan selalu ke Sampah Drive."""
+from ..i18n import tr
 import json
 import re
 import shutil
@@ -7,7 +8,7 @@ import threading
 
 from ..core import progress
 
-PLUGIN = {"id": "gdrive", "name": "Google Drive", "description": "Jelajah dan kelola Drive lewat rclone."}
+PLUGIN = {"id": "gdrive", "name": "Google Drive", "description": 'Jelajah dan kelola Drive lewat rclone.'}
 
 
 class RcloneDrive:
@@ -22,9 +23,9 @@ class RcloneDrive:
             res = subprocess.run(["rclone", *args], capture_output=True, text=True,
                                  errors="replace", timeout=timeout)
         except subprocess.TimeoutExpired as exc:
-            raise OSError("rclone terlalu lama, dihentikan.") from exc
+            raise OSError(tr('rclone terlalu lama, dihentikan.')) from exc
         if res.returncode:
-            last = (res.stderr.strip().splitlines() or ["rclone gagal"])[-1]
+            last = (res.stderr.strip().splitlines() or [tr('rclone gagal')])[-1]
             raise OSError(f"Google Drive: {last[:300]}")
         return res.stdout
 
@@ -43,7 +44,7 @@ class RcloneDrive:
                     return
 
         threading.Thread(target=watch, daemon=True).start()
-        last = "rclone gagal"
+        last = tr('rclone gagal')
         try:
             for line in proc.stderr:
                 percent = re.search(r"(\d+)%", line)
@@ -77,7 +78,7 @@ class RcloneDrive:
 
     def _target(self):
         if not self.remote():
-            raise OSError("Remote Google Drive belum ada. Jalankan: rclone config")
+            raise OSError(tr('Remote Google Drive belum ada. Jalankan: rclone config'))
         return f"{self.remote()}:"
 
     @staticmethod

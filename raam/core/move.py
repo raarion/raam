@@ -1,4 +1,5 @@
 """Aturan "pindah": sumber hanya boleh dihapus jika tujuan terbukti lengkap."""
+from ..i18n import tr
 import os
 
 from .online import is_online
@@ -36,4 +37,4 @@ def sources_unchanged(sources, seen):
 def verify_local(job):
     for item in job.files:
         if os.path.getsize(item.target) != os.path.getsize(item.staged):
-            raise OSError(f"Hasil salinan tidak utuh: {item.rel[-1]}. Sumber tidak dihapus.")
+            raise OSError(tr('Hasil salinan tidak utuh: {}. Sumber tidak dihapus.').format(item.rel[-1]))

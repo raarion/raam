@@ -1,3 +1,4 @@
+from ..i18n import tr
 import threading
 from pathlib import Path
 
@@ -27,9 +28,9 @@ class LayoutMixin:
             nav_box.add(b)
         header.pack_start(nav_box)
 
-        self.btn_back.set_tooltip_text("Mundur (Alt+Kiri)")
-        self.btn_fwd.set_tooltip_text("Maju (Alt+Kanan)")
-        self.btn_up.set_tooltip_text("Naik satu folder")
+        self.btn_back.set_tooltip_text(tr('Mundur (Alt+Kiri)'))
+        self.btn_fwd.set_tooltip_text(tr('Maju (Alt+Kanan)'))
+        self.btn_up.set_tooltip_text(tr('Naik satu folder'))
         self.btn_home.set_tooltip_text("Home")
         self.path_entry = Gtk.Entry()
         self.path_entry.set_width_chars(12)
@@ -38,7 +39,7 @@ class LayoutMixin:
         header.pack_start(self.path_entry)
 
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Filter nama...")
+        self.search_entry.set_placeholder_text(tr('Filter nama...'))
         self.search_entry.set_width_chars(14)
         self.search_entry.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "raam-search-symbolic")
         header.pack_end(self.search_entry)
@@ -47,12 +48,12 @@ class LayoutMixin:
         self.btn_hidden.set_image(
             Gtk.Image.new_from_icon_name("raam-hidden-symbolic", Gtk.IconSize.BUTTON)
         )
-        self.btn_hidden.set_tooltip_text("Tampilkan file tersembunyi (Ctrl+H)")
+        self.btn_hidden.set_tooltip_text(tr('Tampilkan file tersembunyi (Ctrl+H)'))
         header.pack_end(self.btn_hidden)
 
         self.btn_inspector = Gtk.ToggleButton()
         self.btn_inspector.set_image(Gtk.Image.new_from_icon_name("raam-panel-symbolic", Gtk.IconSize.BUTTON))
-        self.btn_inspector.set_tooltip_text("Tampilkan panel pratinjau")
+        self.btn_inspector.set_tooltip_text(tr('Tampilkan panel pratinjau'))
         self.btn_inspector.set_active(True)
         header.pack_end(self.btn_inspector)
 
@@ -60,7 +61,7 @@ class LayoutMixin:
         header.pack_end(self.btn_refresh)
 
         btn_theme = Gtk.Button.new_from_icon_name("raam-theme-symbolic", Gtk.IconSize.BUTTON)
-        btn_theme.set_tooltip_text("Ganti tema terang/gelap")
+        btn_theme.set_tooltip_text(tr('Ganti tema terang/gelap'))
         btn_theme.connect("clicked", self._toggle_theme)
         header.pack_end(btn_theme)
 
@@ -79,7 +80,7 @@ class LayoutMixin:
 
         places = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin=8)
         for icon, text, action in (("home", "Dashboard", lambda: self.show_view("dashboard")),
-                                   ("disk", "File sistem", lambda: self.navigate(HOME)),
+                                   ("disk", tr('File sistem'), lambda: self.navigate(HOME)),
                                    ("github", "GitHub", lambda: self.show_repos()),
                                    ("drive", "Google Drive", lambda: self.open_drive())):
             button = Gtk.Button()
@@ -92,7 +93,7 @@ class LayoutMixin:
             places.add(button)
         side_box.pack_start(places, False, False, 0)
 
-        lbl_bm = Gtk.Label(label="Tempat", xalign=0)
+        lbl_bm = Gtk.Label(label=tr('Tempat'), xalign=0)
         lbl_bm.get_style_context().add_class("section-label")
         lbl_bm.set_margin_top(10)
         lbl_bm.set_margin_start(12)
@@ -120,8 +121,8 @@ class LayoutMixin:
         bm_btns.set_margin_start(10)
         bm_btns.set_margin_end(10)
         bm_btns.set_margin_bottom(10)
-        self.btn_add_bm = Gtk.Button(label="Sematkan")
-        self.btn_del_bm = Gtk.Button(label="Hapus")
+        self.btn_add_bm = Gtk.Button(label=tr('Sematkan'))
+        self.btn_del_bm = Gtk.Button(label=tr('Hapus'))
         for button in (self.btn_add_bm, self.btn_del_bm):
             button.get_style_context().add_class("chip")
         bm_btns.pack_start(self.btn_add_bm, True, True, 0)
@@ -162,12 +163,12 @@ class LayoutMixin:
         insp_top.set_margin_start(10)
         insp_top.set_margin_end(10)
         insp_top.set_margin_bottom(6)
-        self.insp_title = Gtk.Label(label="Tidak ada file dipilih", xalign=0)
+        self.insp_title = Gtk.Label(label=tr('Tidak ada file dipilih'), xalign=0)
         self.insp_title.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
         self.insp_title.set_attributes(self._bold_attrs())
         insp_top.pack_start(self.insp_title, True, True, 0)
 
-        self.btn_save_edit = Gtk.Button(label="Simpan")
+        self.btn_save_edit = Gtk.Button(label=tr('Simpan'))
         self.btn_save_edit.get_style_context().add_class("primary")
         self.btn_save_edit.set_sensitive(False)
         insp_top.pack_end(self.btn_save_edit, False, False, 0)
@@ -212,7 +213,7 @@ class LayoutMixin:
         self.preview_stack.add_named(txt_scroll, "text")
 
         # Fallback info
-        self.preview_fallback = Gtk.Label(label="Pilih file untuk melihat pratinjau.", xalign=0.5)
+        self.preview_fallback = Gtk.Label(label=tr('Pilih file untuk melihat pratinjau.'), xalign=0.5)
         self.preview_fallback.set_line_wrap(True)
         self.preview_stack.add_named(self.preview_fallback, "info")
 
@@ -235,7 +236,7 @@ class LayoutMixin:
         ed_scroll.add(self.editor_view)
         editor_container.pack_start(ed_scroll, True, True, 0)
 
-        self.editor_status = Gtk.Label(label="Buka file teks untuk mengedit.", xalign=0)
+        self.editor_status = Gtk.Label(label=tr('Buka file teks untuk mengedit.'), xalign=0)
         self.editor_status.get_style_context().add_class("meta-caption")
         editor_container.pack_start(self.editor_status, False, False, 0)
 
@@ -252,7 +253,7 @@ class LayoutMixin:
         self.spinner = Gtk.Spinner()
         self.spinner.set_size_request(18, 18)
         self.spinner.set_margin_end(8)
-        self.btn_cancel = Gtk.Button(label="Batal")
+        self.btn_cancel = Gtk.Button(label=tr('Batal'))
         for w in (self.spinner, self.btn_cancel):
             w.set_no_show_all(True)
         self._cancel, self._task = threading.Event(), None
@@ -302,7 +303,7 @@ class LayoutMixin:
 
     def _add_file_columns(self):
         # Name
-        col_name = Gtk.TreeViewColumn("Nama")
+        col_name = Gtk.TreeViewColumn(tr('Nama'))
         col_name.set_expand(True)
         col_name.set_resizable(True)
         r_icon = Gtk.CellRendererPixbuf(stock_size=Gtk.IconSize.LARGE_TOOLBAR, xpad=6)
@@ -316,19 +317,19 @@ class LayoutMixin:
         self.file_view.append_column(col_name)
 
         # Size
-        col_size = Gtk.TreeViewColumn("Ukuran", Gtk.CellRendererText(xalign=1.0), text=3)
+        col_size = Gtk.TreeViewColumn(tr('Ukuran'), Gtk.CellRendererText(xalign=1.0), text=3)
         col_size.set_fixed_width(92)
         col_size.set_sort_column_id(4)
         self.file_view.append_column(col_size)
 
         # Modified
-        col_date = Gtk.TreeViewColumn("Diubah", Gtk.CellRendererText(), text=5)
+        col_date = Gtk.TreeViewColumn(tr('Diubah'), Gtk.CellRendererText(), text=5)
         col_date.set_fixed_width(142)
         col_date.set_sort_column_id(6)
         self.file_view.append_column(col_date)
 
         # Type
-        col_type = Gtk.TreeViewColumn("Jenis", Gtk.CellRendererText(), text=7)
+        col_type = Gtk.TreeViewColumn(tr('Jenis'), Gtk.CellRendererText(), text=7)
         col_type.set_fixed_width(96)
         col_type.set_sort_column_id(7)
         self.file_view.append_column(col_type)

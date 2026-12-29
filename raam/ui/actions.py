@@ -1,3 +1,4 @@
+from ..i18n import tr
 import mimetypes
 import os
 import shutil
@@ -38,7 +39,7 @@ class ActionsMixin:
 
     def delete_permanently(self, paths):
         names = "\n".join(p.name for p in paths[:8])
-        if not self._confirm("Hapus permanen?", f"{len(paths)} item tidak bisa dikembalikan:\n{names}"):
+        if not self._confirm(tr('Hapus permanen?'), tr('{} item tidak bisa dikembalikan:\n{}').format(len(paths), names)):
             return
         def job(cancel):
             errors = []
@@ -51,12 +52,12 @@ class ActionsMixin:
                     errors.append(str(exc))
             return errors
 
-        self._run_task("Menghapus", job)
+        self._run_task(tr('Menghapus'), job)
 
     def _run_task(self, label, job, done=None):
         """job(cancel) berjalan di thread; dilarang menyentuh GTK di dalamnya."""
         if self._task or self._transfer:
-            return self._error("Tunggu proses yang sedang berjalan, atau tekan Batal.")
+            return self._error(tr('Tunggu proses yang sedang berjalan, atau tekan Batal.'))
         self._cancel.clear()
         self._task = label
         self.status_label.set_text(f"{label}…")
@@ -77,7 +78,7 @@ class ActionsMixin:
             if errors:
                 self._error("\n".join(errors[:10]))
             elif self._cancel.is_set():
-                self.status_label.set_text(f"{label}: dibatalkan")
+                self.status_label.set_text(tr('{}: dibatalkan').format(label))
 
         def work():
             errors = []
@@ -144,40 +145,40 @@ class ActionsMixin:
 
         if not is_empty:
             if not self.storage.is_dir(str(target)):
-                add_item("Open", lambda: self.open_default(target))
+                add_item(tr('Buka'), lambda: self.open_default(target))
                 if is_text_file(Path(self.storage.fetch(str(target)))):
-                    add_item("Edit in Inspector", lambda: (self.update_preview(target), self.insp_notebook.set_current_page(1)))
+                    add_item(tr('Edit di Inspector'), lambda: (self.update_preview(target), self.insp_notebook.set_current_page(1)))
                 sub_menu = Gtk.Menu()
                 for fname, label in get_desktop_apps()[:35]:
                     sub_item = Gtk.MenuItem(label=label)
                     sub_item.connect("activate", lambda _i, f=fname: self.open_with_app(target, f))
                     sub_menu.append(sub_item)
-                open_with = Gtk.MenuItem(label="Open With...")
+                open_with = Gtk.MenuItem(label=tr('Buka dengan…'))
                 open_with.set_submenu(sub_menu)
                 menu.append(open_with)
                 if is_archive(target):
-                    add_item("Extract Here", lambda: self.extract_archive(target))
+                    add_item(tr('Ekstrak di sini'), lambda: self.extract_archive(target))
                 menu.append(Gtk.SeparatorMenuItem())
 
-            add_item("Copy", lambda: self.set_clipboard(targets, "copy"))
-            add_item("Cut", lambda: self.set_clipboard(targets, "cut"))
-            add_item("Kirim ke…", self.send_to)
-            add_item("Copy Path", lambda: self.copy_path(target))
-            add_item("Rename (F2)", self.rename_selected, sensitive=len(targets) == 1)
-            add_item("Move to Trash", lambda: self.move_to_trash(targets))
-            add_item("Compress to .zip", lambda: self.compress_zip(targets))
-            add_item("Properties", lambda: self.show_properties(target))
+            add_item(tr('Salin'), lambda: self.set_clipboard(targets, "copy"))
+            add_item(tr('Potong'), lambda: self.set_clipboard(targets, "cut"))
+            add_item(tr('Kirim ke…'), self.send_to)
+            add_item(tr('Salin path'), lambda: self.copy_path(target))
+            add_item(tr('Ganti nama (F2)'), self.rename_selected, sensitive=len(targets) == 1)
+            add_item(tr('Pindahkan ke Trash'), lambda: self.move_to_trash(targets))
+            add_item(tr('Kompres ke .zip'), lambda: self.compress_zip(targets))
+            add_item(tr('Properti'), lambda: self.show_properties(target))
             menu.append(Gtk.SeparatorMenuItem())
 
-        add_item("Paste", self.paste_clipboard, sensitive=bool(self.clipboard))
-        add_item("New Folder", self.new_folder)
-        add_item("New File", self.new_file)
+        add_item(tr('Tempel'), self.paste_clipboard, sensitive=bool(self.clipboard))
+        add_item(tr('Folder baru'), self.new_folder)
+        add_item(tr('File baru'), self.new_file)
         menu.append(Gtk.SeparatorMenuItem())
         chosen = [] if is_empty else targets
         for label, callback, available in self.plugins.actions:
             add_item(label, lambda c=callback, l=label: self.run_plugin_action(l, c, chosen),
                      sensitive=available(chosen))
-        add_item("Refresh", self.refresh)
+        add_item(tr('Segarkan'), self.refresh)
 
         menu.show_all()
         menu.popup_at_pointer(event)
@@ -191,7 +192,7 @@ class ActionsMixin:
     def copy_path(self, p: Path):
         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         cb.set_text(str(p), -1)
-        self.status_label.set_text(f"Copied path: {p}")
+        self.status_label.set_text(tr('Path disalin: {}').format(p))
 
     def paste_clipboard(self):
         if not self.clipboard or self._task:
@@ -211,7 +212,7 @@ class ActionsMixin:
         def job(cancel):
             def copy_file(src, dst):
                 if not stat.S_ISREG(os.stat(src).st_mode):
-                    raise OSError(f"file khusus dilewati: {src}")
+                    raise OSError(tr('file khusus dilewati: {}').format(src))
                 with open(src, "rb") as fin, open(dst, "xb") as fout:
                     copy_stream(fin, fout, cancel)
                 shutil.copystat(src, dst)
@@ -225,7 +226,7 @@ class ActionsMixin:
                 try:
                     is_dir = src.is_dir() and not src.is_symlink()
                     if is_dir and folder.resolve().is_relative_to(src.resolve()):
-                        raise OSError("tidak bisa ditempel ke dalam dirinya sendiri")
+                        raise OSError(tr('tidak bisa ditempel ke dalam dirinya sendiri'))
                     if mode == "cut" and src.parent == folder:
                         left.remove(src)
                         continue
@@ -253,14 +254,14 @@ class ActionsMixin:
             if after:
                 after(left)
 
-        self._run_task("Memindahkan" if mode == "cut" else "Menyalin", job, done)
+        self._run_task(tr('Memindahkan') if mode == "cut" else tr('Menyalin'), job, done)
 
     def new_folder(self):
-        name = self._ask("New Folder", "Nama:")
+        name = self._ask(tr('Folder baru'), tr('Nama:'))
         if not name:
             return
         if not valid_name(name):
-            return self._error("Nama tidak valid.")
+            return self._error(tr('Nama tidak valid.'))
         target = self.current_path / name
         try:
             self.storage.mkdir(str(target))
@@ -269,11 +270,11 @@ class ActionsMixin:
         self.refresh()
 
     def new_file(self):
-        name = self._ask("New File", "Nama:")
+        name = self._ask(tr('File baru'), tr('Nama:'))
         if not name:
             return
         if not valid_name(name):
-            return self._error("Nama tidak valid.")
+            return self._error(tr('Nama tidak valid.'))
         target = self.current_path / name
         try:
             self.storage.create(str(target))
@@ -288,11 +289,11 @@ class ActionsMixin:
         if len(sel) != 1:
             return
         p = sel[0]
-        new_name = self._ask("Rename", "Nama baru:", p.name)
+        new_name = self._ask(tr('Ganti nama'), tr('Nama baru:'), p.name)
         if new_name and new_name != p.name:
             try:
                 if not valid_name(new_name):
-                    raise OSError("Nama tidak valid.")
+                    raise OSError(tr('Nama tidak valid.'))
                 self.storage.rename(str(p), new_name)
                 self.refresh()
             except Exception as exc:
@@ -301,7 +302,7 @@ class ActionsMixin:
     def move_to_trash(self, paths):
         if "trash" not in self.storage.capabilities:
             return self.delete_permanently(paths)
-        if not self._confirm("Move to Trash", f"Pindahkan {len(paths)} item ke Trash?"):
+        if not self._confirm(tr('Pindahkan ke Trash'), tr('Pindahkan {} item ke Trash?').format(len(paths))):
             return
         for p in paths:
             try:
@@ -330,7 +331,7 @@ class ActionsMixin:
                             zf.extract(member, dest)
                 elif name.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz")):
                     if not hasattr(tarfile, "data_filter"):
-                        raise RuntimeError("Perbarui Python agar ekstraksi tar aman.")
+                        raise RuntimeError(tr('Perbarui Python agar ekstraksi tar aman.'))
                     with tarfile.open(p) as tf:
                         for member in tf:
                             check()
@@ -341,7 +342,7 @@ class ActionsMixin:
                     elif shutil.which("unar"):
                         cmd = ["unar", "-o", str(dest), str(p)]
                     else:
-                        raise RuntimeError("Install p7zip-full atau unar.")
+                        raise RuntimeError(tr('Install p7zip-full atau unar.'))
                     proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     while proc.poll() is None:
                         if cancel.wait(0.2):
@@ -349,21 +350,21 @@ class ActionsMixin:
                             proc.wait()
                             raise Cancelled
                     if proc.returncode:
-                        raise RuntimeError("Gagal ekstrak (arsip rusak atau berkata sandi).")
+                        raise RuntimeError(tr('Gagal ekstrak (arsip rusak atau berkata sandi).'))
             except BaseException:
                 shutil.rmtree(dest, ignore_errors=True)
                 raise
 
-        self._run_task("Mengekstrak", job)
+        self._run_task(tr('Mengekstrak'), job)
 
     def compress_zip(self, paths):
         if not paths or self._task:
             return
-        name = self._ask("Compress to .zip", "Nama arsip (tanpa .zip):", paths[0].stem)
+        name = self._ask(tr('Kompres ke .zip'), tr('Nama arsip (tanpa .zip):'), paths[0].stem)
         if not name:
             return
         if not valid_name(name):
-            return self._error("Nama tidak valid.")
+            return self._error(tr('Nama tidak valid.'))
         base = self.current_path
         out = unique_path(base / f"{name}.zip")
 
@@ -391,7 +392,7 @@ class ActionsMixin:
                 out.unlink(missing_ok=True)
                 raise
 
-        self._run_task("Mengompres", job)
+        self._run_task(tr('Mengompres'), job)
 
     def show_properties(self, p: Path):
         try:
@@ -401,14 +402,9 @@ class ActionsMixin:
         mime, _ = mimetypes.guess_type(str(p))
         size_str = "Folder" if st.is_dir else human_size(st.size)
         msg = (
-            f"Nama: {p.name}\n"
-            f"Path: {p}\n"
-            f"Tipe: {mime or ('Folder' if st.is_dir else 'File')}\n"
-            f"Ukuran: {size_str}\n"
-            f"Diubah: {datetime.fromtimestamp(st.mtime)}\n"
-            f"Izin: {oct(st.mode)[-3:] if st.mode else '-'}"
+            tr('Nama: {}\nPath: {}\nTipe: {}\nUkuran: {}\nDiubah: {}\nIzin: {}').format(p.name, p, mime or ('Folder' if st.is_dir else 'File'), size_str, datetime.fromtimestamp(st.mtime), oct(st.mode)[-3:] if st.mode else '-')
         )
-        dlg = Gtk.MessageDialog(transient_for=self, flags=0, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK, text="Properties")
+        dlg = Gtk.MessageDialog(transient_for=self, flags=0, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK, text=tr('Properti'))
         dlg.format_secondary_text(msg)
         dlg.run()
         dlg.destroy()
