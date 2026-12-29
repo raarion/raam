@@ -2,6 +2,17 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.12.2] - 2026-12-29
+### Diubah
+- Nama pengguna dibaca dari akun sesi login; sapaan dashboard menjadi "Boss <nama>".
+- Draft dan riwayat pindah ke `~/.local/share/raam-data` (otomatis), terpisah dari instalasi.
+- Menjalankan ulang installer kini memperbarui RAAM.
+
+### Diperbaiki
+- Draft tidak bisa dibuang saat proses lain berjalan; isi draft yang sedang ditambahkan tidak ikut terhapus.
+- Blob draft Drive yang sudah terkirim atau dibuang kini dihapus.
+- Traceback pewaktu auto-refresh setelah jendela ditutup.
+
 ## [0.12.1] - 2026-12-29
 ### Diperbaiki
 - `install-raam.sh --uninstall` tidak lagi menghapus draft yang belum dikirim.

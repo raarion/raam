@@ -397,31 +397,34 @@ download() { # $1 = url, $2 = berkas keluaran
 }
 
 get_source() {
-  if [ -f "$PREFIX/src/pyproject.toml" ] && [ "$FORCE" -eq 0 ]; then
-    skipl "Sumber RAAM di $PREFIX/src (--force untuk unduh ulang)"
-    return 0
-  fi
-  rm -rf "$PREFIX/src"
-  mkdir -p "$PREFIX/src"
-  local url tmp
+  local url tmp new="$PREFIX/src.new"
+  rm -rf "$new"
+  mkdir -p "$new"
   url="https://codeload.github.com/$REPO/tar.gz/refs/heads/$SRC_BRANCH"
   tmp="$(mktemp -d)"
   info "Mengunduh sumber RAAM (cabang: $SRC_BRANCH) ..."
   if download "$url" "$tmp/raam.tar.gz" && tar -tzf "$tmp/raam.tar.gz" >/dev/null 2>&1; then
-    tar -xzf "$tmp/raam.tar.gz" -C "$PREFIX/src" --strip-components=1
+    tar -xzf "$tmp/raam.tar.gz" -C "$new" --strip-components=1
     rm -rf "$tmp"
   elif command -v git >/dev/null 2>&1; then
     warn "Tarball gagal — fallback git clone (dangkal)"
     rm -rf "$tmp"
-    rm -rf "$PREFIX/src"
-    git clone --depth 1 --branch "$SRC_BRANCH" "https://github.com/$REPO.git" "$PREFIX/src"
+    rm -rf "$new"
+    git clone --depth 1 --branch "$SRC_BRANCH" "https://github.com/$REPO.git" "$new" || true
   else
     rm -rf "$tmp"
-    die "Unduhan gagal dan git tidak tersedia. Periksa koneksi internet lalu jalankan ulang."
   fi
-  if [ ! -f "$PREFIX/src/pyproject.toml" ]; then
-    die "Sumber tidak lengkap (pyproject.toml hilang). Cabang '$SRC_BRANCH' mungkin salah."
+  # Sumber lama baru diganti setelah unduhan terbukti lengkap
+  if [ ! -f "$new/pyproject.toml" ]; then
+    rm -rf "$new"
+    if [ -f "$PREFIX/src/pyproject.toml" ] && [ "$FORCE" -eq 0 ]; then
+      warn "Unduhan gagal — memakai sumber lama, RAAM TIDAK diperbarui"
+      return 0
+    fi
+    die "Unduhan gagal atau tidak lengkap. Periksa koneksi dan cabang '$SRC_BRANCH'."
   fi
+  rm -rf "$PREFIX/src"
+  mv "$new" "$PREFIX/src"
   ok "Sumber siap: $PREFIX/src"
 }
 
@@ -440,9 +443,11 @@ make_venv() {
 }
 
 install_pkg() {
-  if "$VENV/bin/python" -c 'import raam' >/dev/null 2>&1 && [ "$FORCE" -eq 0 ]; then
-    local ver
-    ver="$($VENV/bin/python -c 'import raam; print(raam.__version__)' 2>/dev/null || echo '?')"
+  local ver want
+  want="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$PREFIX/src/raam/__init__.py")"
+  # -I: baca paket yang terpasang di venv, bukan folder tempat skrip dijalankan
+  if [ "$FORCE" -eq 0 ] && [ "$("$VENV/bin/python" -I -c 'import raam; print(raam.__version__)' 2>/dev/null)" = "$want" ]; then
+    ver="$want"
     skipl "Paket raam $ver di venv"
     return 0
   fi
@@ -519,7 +524,7 @@ Keywords=raam;file;manager;github;drive;storage;"
 # ----------------------------------------------------------------------------
 verify() {
   info "Verifikasi impor di dalam venv ..."
-  "$VENV/bin/python" - <<'PY'
+  "$VENV/bin/python" -I - <<'PY'
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -583,7 +588,7 @@ summary() {
   printf '  Launcher      : %s\n' "$BIN_DIR/raam"
   printf '  Ikon          : %s/raam.svg\n' "$ICON_DIR"
   printf '  Entri menu    : %s/RAAM.desktop\n' "$APPS_DIR"
-  printf '  Data aplikasi : dibuat otomatis saat berjalan (~/.local/share/raam*, ~/.cache/raam)\n\n'
+  printf '  Data aplikasi : dibuat otomatis saat berjalan (~/.local/share/raam-data, ~/.cache/raam)\n\n'
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *)

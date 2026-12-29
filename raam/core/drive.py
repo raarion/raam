@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 
 from . import progress
+from .paths import data_path
 from .drafts import Drafts, file_digest
 from .online import DRIVE_MAX_BYTES, DRIVE_ROOT
 from .storage import Conflict, Entry, StorageProvider
@@ -38,7 +39,7 @@ class OnlineDrive(StorageProvider):
 
     def __init__(self, api, cache, drafts=None):
         self.api, self.cache = api, cache
-        self.drafts = drafts or Drafts(Path.home() / ".local" / "share" / "raam" / "drafts-drive")
+        self.drafts = drafts or Drafts(data_path("drafts-drive"))
         self.server = {}  # ID folder ("" = akar) -> daftar item dari rclone
         self.sending = False
 
@@ -186,9 +187,10 @@ class OnlineDrive(StorageProvider):
         self._editable(parent)
         if name in self._children(parent["id"]):
             raise FileExistsError(f"Sudah ada: {name}")
+        sha = None if folder else (self.drafts.put_file(source) if source else self.drafts.put_blob(data))
         self.pending["new-" + uuid.uuid4().hex] = {
-            "parent": parent["id"], "name": name, "old": None, "folder": folder, "delete": False, "stamp": None,
-            "data": None if folder else (self.drafts.put_file(source) if source else self.drafts.put_blob(data))}
+            "parent": parent["id"], "name": name, "old": None, "folder": folder, "delete": False, "stamp": None, "data": sha}
+        self.drafts.claim(sha)
         self.drafts.save()
 
     def create(self, path):
@@ -210,7 +212,9 @@ class OnlineDrive(StorageProvider):
             raise Conflict(path)
         if item["dir"] or item["size"] < 0:
             raise OSError("Google Docs/Sheets/Slides tidak bisa diedit dari RAAM.")
-        self._draft(item)["data"] = self.drafts.put_blob(data)
+        sha = self.drafts.put_blob(data)
+        self._draft(item)["data"] = sha
+        self.drafts.claim(sha)
         self.drafts.save()
         return self._resolve(path)["rev"]
 

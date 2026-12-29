@@ -83,6 +83,15 @@ class NavigationMixin:
         except GLib.Error:
             self._monitor = None
 
+    def _stop_watching(self, *_):
+        """Jendela ditutup: jangan sampai pewaktu menyentuh widget yang sudah hancur."""
+        if getattr(self, "_pending", 0):
+            GLib.source_remove(self._pending)
+            self._pending = 0
+        if getattr(self, "_monitor", None):
+            self._monitor.cancel()
+            self._monitor = None
+
     def _schedule_refresh(self, *_):
         if not getattr(self, "_pending", 0):
             self._pending = GLib.timeout_add(400, self._auto_refresh)

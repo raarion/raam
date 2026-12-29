@@ -153,7 +153,9 @@ class DriveMixin:
         model, rows = view.get_selection().get_selected_rows()
         chosen = [model[r][2] for r in rows]
         dialog.destroy()
-        if answer == 1 and chosen and self._resolve_unsaved():
+        if answer == 1 and chosen and (self._busy or self._task or self._transfer):
+            self._error("Tunggu proses yang sedang berjalan sebelum membuang draft.")
+        elif answer == 1 and chosen and self._resolve_unsaved():
             self._reset_editor()
             self.drive.discard(chosen)
             if not self.drive.loaded(self.current_path):

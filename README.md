@@ -50,7 +50,7 @@ bash install-raam.sh
 raam
 ```
 
-The installer asks before adding system packages. Run `bash install-raam.sh --help` for options. `--uninstall` keeps unsent drafts.
+The installer asks before adding system packages. Run `bash install-raam.sh --help` for options. `--uninstall` keeps unsent drafts. To update, download the installer again and rerun it.
 
 Useful packages: `git` (offline copies), `gir1.2-secret-1` (remember your GitHub token), `librsvg2-common` (icons), `rclone` (Google Drive).
 
@@ -62,7 +62,7 @@ Useful packages: `git` (offline copies), `gir1.2-secret-1` (remember your GitHub
 
 ## Good to know
 
-- Drafts live in `~/.local/share/raam/` and stay until you send or discard them.
+- Drafts live in `~/.local/share/raam-data/` and stay until you send or discard them.
 - GitHub rejects repository files over 100 MiB. Very large repositories need an offline copy.
 - Google Docs, Sheets and Slides can be downloaded but not edited.
 - Git stores no empty folders, so new folders online contain `.gitkeep`.

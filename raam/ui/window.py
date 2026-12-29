@@ -23,6 +23,7 @@ from .manage import ManageMixin
 from .drive import DriveMixin
 from .copy import CopyMixin
 from .transfer import TransferMixin
+from ..core.paths import leftovers
 
 
 class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, Gtk.ApplicationWindow):
@@ -46,6 +47,7 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
         self.bookmarks = self.load_bookmarks()
         self.editor_file = None
         self.editor_dirty = False
+        self.connect("destroy", self._stop_watching)
 
         self._apply_css()
         register_icons()
@@ -69,6 +71,9 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
         self.navigate(HOME)
         self.show_view("dashboard")
         self.restore_github()
+        if old := leftovers():
+            listing = "\n".join(map(str, old))
+            GLib.idle_add(lambda: self._error(f"Ada draft versi lama yang belum digabung:\n{listing}") or False)
         if self.plugins.errors:
             GLib.idle_add(lambda: self._error("\n".join(self.plugins.errors)) or False)
 
