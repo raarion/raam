@@ -1,128 +1,102 @@
-# RAAM
+<p align="center">
+  <img src="assets/logo-raam.svg" width="96" height="96" alt="RAAM logo">
+</p>
 
-> File manager & hub penyimpanan: lokal, GitHub, Google Drive.
-> *One room. Every storage.*
+<h1 align="center">RAAM</h1>
+<p align="center"><b>One room. Every storage.</b><br>
+A Linux file manager for your computer, GitHub and Google Drive.</p>
 
----
+<p align="center">
+  <a href="https://github.com/raarion/raam/actions/workflows/ci.yml"><img src="https://github.com/raarion/raam/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/raarion/raam/releases/latest"><img src="https://img.shields.io/github/v/release/raarion/raam?color=a90f32" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-a90f32" alt="GPL-3.0"></a>
+</p>
 
-Python 3 + GTK 3, berbasis plugin.
+<p align="center"><a href="https://raarion.github.io/raam/">Website</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
-Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+![RAAM dashboard](assets/screens/dashboard-dark.webp)
 
-## Pemasangan
+## Why RAAM
+
+Your files live in three places. RAAM puts them in one window and lets you work on them the same way. Online changes wait as **drafts** until you review and send them.
+
+| Storage | What you can do |
+|---|---|
+| **This computer** | Browse, preview, edit text, Trash, archives, bookmarks, drag and drop |
+| **GitHub** | Browse without cloning, edit, rename, upload, send as one commit, optional offline copy with git |
+| **Google Drive** | Browse through rclone, edit, rename, upload, move between folders, delete to Bin |
+
+Also:
+
+- **Copy and move across storages.** A move deletes the source only after the destination is verified.
+- **Large files.** Up to 5 GB per file to Drive, with progress and cancel.
+- **Disk-friendly.** Size-limited preview cache and a storage manager for offline copies.
+- **Plugins.** Turn features off or add your own from one Python file.
+- **No RAAM account, no server of ours, no analytics.**
+
+> The app’s interface is currently in **Indonesian**.
+
+| GitHub online | File manager |
+|---|---|
+| ![GitHub online](assets/screens/github-dark.webp) | ![File manager](assets/screens/files-light.webp) |
+
+## Install
+
+Linux with Python 3.10+ and GTK 3 (developed on Linux Mint).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/raarion/raam/main/install-raam.sh -o install-raam.sh
 bash install-raam.sh
+raam
 ```
 
-Dibutuhkan juga: `git`, `gir1.2-secret-1` (menyimpan token), `rclone` (Google Drive).
-`gh CLI` tidak lagi dibutuhkan — GitHub sekarang diakses langsung lewat `token` dan `REST API`.
+The installer asks before adding system packages. Run `bash install-raam.sh --help` for options. `--uninstall` keeps unsent drafts.
 
-## Pengembangan
+Useful packages: `git` (offline copies), `gir1.2-secret-1` (remember your GitHub token), `librsvg2-common` (icons), `rclone` (Google Drive).
 
+## Connect your storage
 
-Jalankan dari folder ini:
+**GitHub.** Create a fine-grained personal access token with access to the repositories you need and **Contents: write**. Creating repositories needs an additional repository creation or administration permission. In RAAM: Dashboard, GitHub, Hubungkan.
+
+**Google Drive.** Create your own OAuth client ID ([rclone guide](https://rclone.org/drive/#making-your-own-client-id)), then run `rclone config` and add a remote of type `drive` named `gdrive`.
+
+## Good to know
+
+- Drafts live in `~/.local/share/raam/` and stay until you send or discard them.
+- GitHub rejects repository files over 100 MiB. Very large repositories need an offline copy.
+- Google Docs, Sheets and Slides can be downloaded but not edited.
+- Git stores no empty folders, so new folders online contain `.gitkeep`.
+- RAAM is young software. Keep backups.
+
+## Develop
 
 ```bash
+git clone https://github.com/raarion/raam.git && cd raam
 python3 -m raam
-```
-
-Uji:
-
-```bash
 xvfb-run -a python3 -m unittest discover -s tests -t .
+pyflakes raam tests tools
+python3 tools/build_site.py   # regenerate the website after editing it
 ```
 
-- `raam/core/storage.py`     kontrak StorageProvider
-- `raam/plugins/local_fs.py` penyedia file sistem
-- `raam/core/`               konstanta dan helper
-- `raam/ui/`                 jendela, dipecah per fitur (mixin)
+| Path | Contents |
+|---|---|
+| `raam/core/` | Storage, drafts, cache, copy and git logic, no widgets |
+| `raam/plugins/` | Storage providers and optional actions |
+| `raam/ui/` | GTK window, one mixin per feature |
+| `tools/build_site.py` | Source of the website |
 
-## Plugin
-
-Menu **Alat** > **Kelola plugin**. Plugin pribadi disimpan di `~/.config/raam/plugins/`.
-
-### Contoh plugin
+A plugin is one file:
 
 ```python
-PLUGIN = {
-    "id": "hitung",
-    "name": "Hitung pilihan",
-    "description": "Jumlah item terpilih.",
-}
+PLUGIN = {"id": "count", "name": "Count selection", "description": "Shows how many items are selected."}
 
 def register(api):
-    api.add_action(
-        "Hitung pilihan",
-        lambda window, paths: window.status_label.set_text(f"{len(paths)} item"),
-    )
+    api.add_action("Count selection",
+                   lambda window, paths: window.status_label.set_text(f"{len(paths)} item"))
 ```
 
-## GitHub
+Releases: bump `raam/__init__.py`, add a `CHANGELOG.md` section, merge to `main`. The tag and release are created after CI passes.
 
-Dashboard > GitHub > Hubungkan (token), lalu Daftar repo. Butuh git: sudo apt install git
-`gh` CLI tidak lagi dibutuhkan. Agar token tersimpan di keyring, pasang:
+## License
 
-```bash
-sudo apt install gir1.2-secret-1
-```
-
-Repo diunduh ke `~/RAAM/github/pemilik/repo` dan dibuka di panel file biasa.
-Perubahan baru sampai ke GitHub setelah tombol Sinkronkan ditekan.
-
-## GitHub online (v0.6+)
-
-Klik dua kali repo di Daftar repo untuk menjelajah tanpa clone (branch utama).
-
-**Cache**: `~/.cache/raam/files`, maksimal 200 MB; dibersihkan lewat dashboard atau saat **Putuskan**.
-
-Perubahan online disimpan sebagai draft di ~/.local/share/raam/drafts sampai **Kirim draft**.
-
-Draft tidak ikut terhapus saat cache dibersihkan atau saat Putuskan, dan tidak ikut ke **Simpan offline**.
-
-## Draft menjadi satu commit
-
-Semua perubahan dalam satu sesi draft digabung menjadi **satu commit** saat dikirim.
-
-## Google Drive
-
-Butuh `rclone` dengan remote bertipe `drive` (nama "`gdrive`" diutamakan).
-
-**Dashboard** > **Google Drive** > **Buka**.
-
-Fitur: jelajah, draft, unggah, ganti nama, hapus ke Sampah Drive.
-
-Draft Drive: `~/.local/share/raam/drafts-drive`. Dikirim satu per satu; yang gagal tetap jadi draft.
-
-> ⚠️ Perintah tulis Google Drive belum diverifikasi menyeluruh pada akun asli.
->
-
-## Menyimpan file online
-
-- Ctrl+S menyimpan ke draft.
-- Tombol "Simpan ke…" (GitHub dan Drive): unduh ke perangkat, perbarui server, atau keduanya.
-
-Hapus masuk Sampah Drive. Ganti nama/edit Google Docs sementara saat v0.10 ini belum didukung.
-
-## Penyimpanan
-
-Menu **Alat** > **Kelola penyimpanan**: batas cache, ukuran salinan offline, dan penghapusannya.
-
-## Yang dihapus (sementara, dan akan ada lagi di versi selanjutnya)
-
-- Pull request dari aplikasi
-- Salin antar-penyimpanan
-- Tampilan ikon
-
-## Keterbatasan
-
-- Belum bisa unggah folder atau memindahkan file antar folder di tampilan online
-- Perintah tulis Google Drive belum diverifikasi menyeluruh pada akun asli.
-
----
-## Salin antar penyimpanan
-
-Salin/Tempel atau "Kirim ke…" antara komputer, GitHub, dan Drive. Hanya menyalin, tidak menimpa; tujuan online masuk draft.
-
-Pindah: Potong/Tempel atau "Kirim ke…" + Pindahkan. Sumber dihapus (Trash/Sampah, GitHub: draft) hanya setelah tujuan terbukti utuh.
+[GPL-3.0](LICENSE). The bundled Plus Jakarta Sans font on the website is under the SIL Open Font License.

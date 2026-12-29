@@ -552,7 +552,12 @@ uninstall() {
       return 0
     fi
   fi
-  rm -rf "$PREFIX"
+  # Draft yang belum dikirim tinggal di $PREFIX juga: jangan pernah ikut terhapus
+  rm -rf "$PREFIX/src" "$VENV"
+  if [ -s "$PREFIX/drafts/drafts.json" ] || [ -s "$PREFIX/drafts-drive/drafts.json" ]; then
+    warn "Draft disimpan di $PREFIX/drafts dan drafts-drive (tidak dihapus)."
+  fi
+  rmdir "$PREFIX" 2>/dev/null || true
   rm -f "$BIN_DIR/raam"
   rm -f "$APPS_DIR/RAAM.desktop"
   rm -f "$ICON_DIR/raam.svg"

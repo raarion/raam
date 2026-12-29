@@ -2,6 +2,13 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.12.1] - 2026-12-29
+### Diperbaiki
+- `install-raam.sh --uninstall` tidak lagi menghapus draft yang belum dikirim.
+
+### Diubah
+- Landing page baru (Inggris dan Indonesia), tangkapan layar asli, dan README ditulis ulang.
+
 ## [0.12.0] - 2026-12-27
 ### Diubah
 - Tema baru Champagne & Burgundy (terang) dan Velvet & Rose (gelap), termasuk dialog dan jendela progres.
