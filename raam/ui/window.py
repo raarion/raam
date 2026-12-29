@@ -1,4 +1,5 @@
 
+from ..i18n import tr
 from gi.repository import Gdk, GLib, Gtk
 
 from .brand import logo, register_icons
@@ -73,16 +74,16 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
         self.restore_github()
         if old := leftovers():
             listing = "\n".join(map(str, old))
-            GLib.idle_add(lambda: self._error(f"Ada draft versi lama yang belum digabung:\n{listing}") or False)
+            GLib.idle_add(lambda: self._error(tr('Ada draft versi lama yang belum digabung:\n{}').format(listing)) or False)
         if self.plugins.errors:
             GLib.idle_add(lambda: self._error("\n".join(self.plugins.errors)) or False)
 
     def _on_delete_window(self, *_):
         if self._busy:
-            self._error("Proses masih berjalan. Tunggu selesai atau tekan Batal.")
+            self._error(tr('Proses masih berjalan. Tunggu selesai atau tekan Batal.'))
             return True
         if self._task:
-            self._error("Proses masih berjalan. Tekan Batal atau tunggu selesai.")
+            self._error(tr('Proses masih berjalan. Tekan Batal atau tunggu selesai.'))
             return True
         return not self._resolve_unsaved()  # True = batal menutup
 

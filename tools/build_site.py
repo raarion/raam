@@ -125,7 +125,7 @@ def index(lang):
     feat_html = "".join(f"<div><h3>{t(h)}</h3><p>{t(p)}</p></div>" for h, p in features)
     faq = [
         (T("Which systems does RAAM run on?", "RAAM berjalan di sistem apa?"), T("Linux with Python 3.10+ and GTK 3. It is developed on Linux Mint. Windows and macOS are not supported.", "Linux dengan Python 3.10+ dan GTK 3. Dikembangkan di Linux Mint. Windows dan macOS belum didukung.")),
-        (T("What language is the app in?", "Aplikasinya berbahasa apa?"), T("The interface is currently in Indonesian. An English interface is not available yet.", "Antarmukanya saat ini berbahasa Indonesia. Versi bahasa Inggris belum tersedia.")),
+        (T("What language is the app in?", "Aplikasinya berbahasa apa?"), T("English and Indonesian. RAAM follows your system language, and you can change it in the View menu.", "Indonesia dan Inggris. RAAM mengikuti bahasa sistem, dan bisa diganti di menu Tampilan.")),
         (T("Is it free?", "Apakah gratis?"), T("Yes. RAAM is open source under GPL-3.0.", "Ya. RAAM bersumber terbuka dengan lisensi GPL-3.0.")),
         (T("How do I connect GitHub and Drive?", "Bagaimana menghubungkan GitHub dan Drive?"), T("GitHub uses a personal access token that you create. Drive uses rclone with your own Google client ID.", "GitHub memakai personal access token yang kamu buat. Drive memakai rclone dengan client ID Google milikmu.")),
         (T("Is it safe to move files?", "Amankah memindahkan file?"), T("RAAM verifies the destination before touching the source. It is still young software, so keep backups.", "RAAM memeriksa tujuan sebelum menyentuh sumber. Meski begitu, ini perangkat lunak muda, jadi tetap simpan cadangan.")),

@@ -1,4 +1,5 @@
 """Bilah konteks ringkas: aksi utama terlihat, sisanya di "Lainnya"."""
+from ..i18n import tr
 from gi.repository import Gtk
 
 from . import brand
@@ -51,7 +52,7 @@ def build(icon, actions, more):
         button.set_valign(Gtk.Align.CENTER)
         buttons[text] = button
         bar.pack_start(button, False, False, 0)
-    extra = _menu_button("Lainnya", more)
+    extra = _menu_button(tr('Lainnya'), more)
     extra.set_valign(Gtk.Align.CENTER)
     bar.pack_start(extra, False, False, 0)
     for child in bar.get_children():

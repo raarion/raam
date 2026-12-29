@@ -1,4 +1,5 @@
 """Google Drive di panel utama (hanya baca). Ditumpuk di atas OnlineMixin."""
+from ..i18n import tr
 from pathlib import Path
 
 from gi.repository import GLib, Gtk
@@ -24,9 +25,9 @@ class DriveMixin:
         super()._build_onlinebar()
         self.drivebar, self.drive_label, self.drive_buttons = actionbar.build(
             "drive",
-            [("Kirim draft", self.drive_send), ("Tinjau draft", self.drive_review),
-             ("Unggah", [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
-            [("Unduh", self.download_selected), ("Segarkan", self.reload_online),
+            [(tr('Kirim draft'), self.drive_send), (tr('Tinjau draft'), self.drive_review),
+             (tr('Unggah'), [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
+            [(tr('Unduh'), self.download_selected), (tr('Segarkan'), self.reload_online),
              ("Dashboard", lambda: self.show_view("dashboard"))])
         root = self.get_child()
         root.pack_start(self.drivebar, False, False, 0)
@@ -40,16 +41,16 @@ class DriveMixin:
         if shown:
             self.onlinebar.set_visible(False)
             count = len(self.drive.pending)
-            for name in ("Kirim draft", "Tinjau draft"):
+            for name in (tr('Kirim draft'), tr('Tinjau draft')):
                 self.drive_buttons[name].set_sensitive(bool(count))
-            self.drive_label.set_text("Google Drive  •  " + (f"{count} draft belum dikirim" if count else "tanpa draft"))
+            self.drive_label.set_text("Google Drive  •  " + (tr('{} draft belum dikirim').format(count) if count else tr('tanpa draft')))
         else:
             super().update_onlinebar()
 
     def open_drive(self):
         api = self.plugins.providers.get("gdrive")
         if not api or not api.remote():
-            return self._error("Google Drive belum siap. Aktifkan plugin dan jalankan: rclone config")
+            return self._error(tr('Google Drive belum siap. Aktifkan plugin dan jalankan: rclone config'))
         self.show_view("local")
         self.navigate(Path(DRIVE_ROOT))
 
@@ -60,7 +61,7 @@ class DriveMixin:
         if self.drive.loaded(target):  # lewati logika khusus repo di OnlineMixin
             return super(OnlineMixin, self).navigate(target)
         self._wanted = str(target)
-        self.status_label.set_text("Memuat dari Google Drive…")
+        self.status_label.set_text(tr('Memuat dari Google Drive…'))
 
         def done(_):
             if self._wanted == str(target):
@@ -114,13 +115,13 @@ class DriveMixin:
             view.get_selection().unselect_all()
             view.get_selection().select_path(hit[0])
         menu = Gtk.Menu()
-        for text, cb in (("Salin", lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
-                         ("Potong", lambda: self.set_clipboard(self.get_selected_paths(), "cut")),
-                         ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
-                         ("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
-                         ("Hapus", lambda: self.delete_permanently(self.get_selected_paths())),
-                         ("Folder baru…", self.new_folder), ("File baru…", self.new_file),
-                         ("Segarkan", self.reload_online)):
+        for text, cb in ((tr('Salin'), lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
+                         (tr('Potong'), lambda: self.set_clipboard(self.get_selected_paths(), "cut")),
+                         (tr('Tempel'), self.paste_clipboard), (tr('Kirim ke…'), self.send_to),
+                         (tr('Unduh'), self.download_selected), (tr('Ganti nama…'), self.rename_selected),
+                         (tr('Hapus'), lambda: self.delete_permanently(self.get_selected_paths())),
+                         (tr('Folder baru…'), self.new_folder), (tr('File baru…'), self.new_file),
+                         (tr('Segarkan'), self.reload_online)):
             item = Gtk.MenuItem(label=text)
             item.connect("activate", lambda _i, c=cb: c())
             menu.append(item)
@@ -132,18 +133,18 @@ class DriveMixin:
 
     def drive_review(self):
         if not self.drive.pending:
-            return self._error("Tidak ada draft Drive.")
-        dialog = Gtk.Dialog(title="Draft Google Drive", transient_for=self, modal=True)
+            return self._error(tr('Tidak ada draft Drive.'))
+        dialog = Gtk.Dialog(title=tr('Draft Google Drive'), transient_for=self, modal=True)
         dialog.set_default_size(560, 360)
-        dialog.add_button("Buang yang dipilih", 1)
-        dialog.add_button("Kirim semua", 2)
-        dialog.add_button("Tutup", Gtk.ResponseType.CLOSE)
+        dialog.add_button(tr('Buang yang dipilih'), 1)
+        dialog.add_button(tr('Kirim semua'), 2)
+        dialog.add_button(tr('Tutup'), Gtk.ResponseType.CLOSE)
         store = Gtk.ListStore(str, str, str)
         for ident in self.drive.pending:
             store.append([*self.drive.describe(ident), ident])
         view = Gtk.TreeView(model=store)
         view.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
-        for index, title in enumerate(("Aksi", "Nama")):
+        for index, title in enumerate((tr('Aksi'), tr('Nama'))):
             view.append_column(Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=index))
         scroll = Gtk.ScrolledWindow()
         scroll.add(view)
@@ -154,7 +155,7 @@ class DriveMixin:
         chosen = [model[r][2] for r in rows]
         dialog.destroy()
         if answer == 1 and chosen and (self._busy or self._task or self._transfer):
-            self._error("Tunggu proses yang sedang berjalan sebelum membuang draft.")
+            self._error(tr('Tunggu proses yang sedang berjalan sebelum membuang draft.'))
         elif answer == 1 and chosen and self._resolve_unsaved():
             self._reset_editor()
             self.drive.discard(chosen)
@@ -166,19 +167,19 @@ class DriveMixin:
 
     def drive_send(self):
         if not self.drive.pending:
-            return self._error("Tidak ada draft Drive.")
+            return self._error(tr('Tidak ada draft Drive.'))
         if not self._resolve_unsaved():
             return
         lines = [": ".join(self.drive.describe(i)) for i in self.drive.pending]
         listing = "\n".join(lines[:12]) + ("\n…" if len(lines) > 12 else "")
-        if self._confirm("Kirim ke Google Drive", listing):
+        if self._confirm(tr('Kirim ke Google Drive'), listing):
             self._drive_push(None)
 
     def _drive_push(self, only, force=()):
         if self._busy or self._task or self._transfer or self.drive.sending:
-            return self._error("Tunggu proses yang sedang berjalan.")
+            return self._error(tr('Tunggu proses yang sedang berjalan.'))
         self.drive.sending = True
-        self.drive_label.set_text("Mengirim ke Google Drive…")
+        self.drive_label.set_text(tr('Mengirim ke Google Drive…'))
         editing = self.editor_file if self.editor_file and is_drive(self.editor_file) else None
 
         def reload():
@@ -213,16 +214,16 @@ class DriveMixin:
         def done(clashes):
             reload()
             if not clashes:
-                return self.status_label.set_text("Terkirim ke Google Drive.")
+                return self.status_label.set_text(tr('Terkirim ke Google Drive.'))
             text = "\n".join(f"{self.drive.describe(i)[1]}: {why}" for i, why in list(clashes.items())[:8]
                              if i in self.drive.pending)
-            forcible = [i for i, why in clashes.items() if why.startswith(("berubah", "nama sudah ada"))]
-            if forcible and self._confirm("Bentrok di Drive", f"{text}\n\nTimpa versi di Drive?"):
+            forcible = [i for i, why in clashes.items() if why.startswith((tr("berubah di Drive sejak kamu edit"), tr("nama sudah ada di Drive")))]
+            if forcible and self._confirm(tr('Bentrok di Drive'), tr('{}\n\nTimpa versi di Drive?').format(text)):
                 GLib.idle_add(lambda: self._drive_push(forcible, tuple(forcible)) or False)
             else:
-                self._error(f"Belum terkirim (draft tetap ada):\n{text}")
+                self._error(tr('Belum terkirim (draft tetap ada):\n{}').format(text))
 
-        self.run_transfer("Mengirim ke Drive", lambda: self.drive.send(only, force), done, reload)
+        self.run_transfer(tr('Mengirim ke Drive'), lambda: self.drive.send(only, force), done, reload)
 
     def _push_file(self, path):
         if not is_drive(path):
@@ -232,5 +233,5 @@ class DriveMixin:
         except OSError as exc:
             return self._error(str(exc))
         if item not in self.drive.pending:
-            return self._error("File ini sama dengan yang di Drive; tidak ada yang dikirim.")
+            return self._error(tr('File ini sama dengan yang di Drive; tidak ada yang dikirim.'))
         self._drive_push([item])

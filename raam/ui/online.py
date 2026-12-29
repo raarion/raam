@@ -1,4 +1,5 @@
 """GitHub online di panel utama. Semua aksi yang mengubah file diblokir di sini."""
+from ..i18n import tr
 import shutil
 from pathlib import Path
 
@@ -28,10 +29,10 @@ class OnlineMixin:
     def _build_onlinebar(self):
         self.onlinebar, self.online_label, self.online_buttons = actionbar.build(
             "github",
-            [("Kirim draft", self.send_drafts), ("Tinjau draft", self.review_drafts),
-             ("Unggah", [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
-            [("Unduh", self.download_selected), ("Simpan offline", self.save_offline),
-             ("Segarkan", self.reload_online), ("Daftar repo", self.show_repos)])
+            [(tr('Kirim draft'), self.send_drafts), (tr('Tinjau draft'), self.review_drafts),
+             (tr('Unggah'), [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
+            [(tr('Unduh'), self.download_selected), (tr('Simpan offline'), self.save_offline),
+             (tr('Segarkan'), self.reload_online), (tr('Daftar repo'), self.show_repos)])
         root = self.get_child()
         root.pack_start(self.onlinebar, False, False, 0)
         root.reorder_child(self.onlinebar, 1)
@@ -45,8 +46,8 @@ class OnlineMixin:
             self.onlinebar.set_visible(shown)
             if shown:
                 count = len(self.online.drafts.pending(self._online_repo()))
-                state = f"{count} draft belum dikirim" if count else "tanpa draft"
-                for name in ("Kirim draft", "Tinjau draft"):
+                state = tr('{} draft belum dikirim').format(count) if count else tr('tanpa draft')
+                for name in (tr('Kirim draft'), tr('Tinjau draft')):
                     self.online_buttons[name].set_sensitive(bool(count))
                 self.online_label.set_text(f"{self._online_repo()}  •  online  •  {state}")
 
@@ -65,9 +66,9 @@ class OnlineMixin:
                 then()
 
         self.online.forget(f"{ROOT}/{full}")
-        self.repo_status.set_text(f"Membuka {full}…")
+        self.repo_status.set_text(tr('Membuka {}…').format(full))
         self.background(lambda: self.online.load_list(f"{ROOT}/{full}"), lambda _r: open_it(),
-                        lambda: self.repo_status.set_text("Gagal membuka."))
+                        lambda: self.repo_status.set_text(tr('Gagal membuka.')))
 
     def navigate(self, target):
         if not is_online(target) or self.online.loaded(target):
@@ -75,7 +76,7 @@ class OnlineMixin:
         if len(self.online.rel(target).split("/")) < 2:
             return self.show_repos()
         self._wanted = str(target)
-        self.status_label.set_text("Memuat dari GitHub…")
+        self.status_label.set_text(tr('Memuat dari GitHub…'))
 
         def done(_):
             if self._wanted == str(target):  # pengguna belum pindah ke tempat lain
@@ -109,12 +110,12 @@ class OnlineMixin:
         except OSError as exc:
             return self.preview_meta.set_text(str(exc))
         if entry.is_dir:
-            return self._preview_note(entry.name, "Folder online")
+            return self._preview_note(entry.name, tr('Folder online'))
         if ready:
             return super().update_preview(path)
         if entry.size > AUTO_PREVIEW_BYTES:
-            return self._preview_note(entry.name, f"{human_size(entry.size)}. Klik dua kali untuk mengunduh.")
-        self._preview_note(entry.name, "Mengunduh pratinjau…")
+            return self._preview_note(entry.name, tr('{}. Klik dua kali untuk mengunduh.').format(human_size(entry.size)))
+        self._preview_note(entry.name, tr('Mengunduh pratinjau…'))
         self._load_then(path, lambda: super(OnlineMixin, self).update_preview(path))
 
     def _preview_note(self, title, text):
@@ -129,7 +130,7 @@ class OnlineMixin:
                 then()
 
         if self._mount(path).stat(str(path)).size > AUTO_PREVIEW_BYTES:
-            return self.run_transfer(f"Mengunduh {path.name}", lambda: self._mount(path).load_file(str(path)), done)
+            return self.run_transfer(tr('Mengunduh {}').format(path.name), lambda: self._mount(path).load_file(str(path)), done)
         self.background(lambda: self._mount(path).load_file(str(path)), done)
 
     def _on_row_activated(self, view, row, column):
@@ -142,7 +143,7 @@ class OnlineMixin:
     def download_selected(self):
         paths = [p for p in self.get_selected_paths() if not self.storage.is_dir(str(p))]
         if not paths:
-            return self._error("Pilih file (folder belum bisa diunduh; pakai Simpan offline).")
+            return self._error(tr('Pilih file (folder belum bisa diunduh; pakai Simpan offline).'))
         folder = HOME / "Downloads" if (HOME / "Downloads").is_dir() else HOME
 
         def job():
@@ -151,7 +152,7 @@ class OnlineMixin:
                 self._mount(p).load_file(str(p))
                 shutil.copyfile(self._mount(p).fetch(str(p)), unique_path(folder / p.name))
 
-        self.run_transfer("Mengunduh", job, lambda _r: self.status_label.set_text(f"{len(paths)} file tersimpan di {folder}"))
+        self.run_transfer(tr('Mengunduh'), job, lambda _r: self.status_label.set_text(tr('{} file tersimpan di {}').format(len(paths), folder)))
 
     def save_offline(self):
         self.open_repo(self._online_repo())
@@ -164,13 +165,13 @@ class OnlineMixin:
             view.get_selection().unselect_all()
             view.get_selection().select_path(hit[0])
         menu = Gtk.Menu()
-        for label, cb in (("Salin", lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
-                          ("Potong", lambda: self.set_clipboard(self.get_selected_paths(), "cut")),
-                         ("Tempel", self.paste_clipboard), ("Kirim ke…", self.send_to),
-                          ("Unduh", self.download_selected), ("Ganti nama…", self.rename_selected),
-                          ("Hapus", lambda: self.delete_permanently(self.get_selected_paths())),
-                          ("Folder baru…", self.new_folder), ("File baru…", self.new_file),
-                          ("Segarkan", self.reload_online)):
+        for label, cb in ((tr('Salin'), lambda: self.set_clipboard(self.get_selected_paths(), "copy")),
+                          (tr('Potong'), lambda: self.set_clipboard(self.get_selected_paths(), "cut")),
+                         (tr('Tempel'), self.paste_clipboard), (tr('Kirim ke…'), self.send_to),
+                          (tr('Unduh'), self.download_selected), (tr('Ganti nama…'), self.rename_selected),
+                          (tr('Hapus'), lambda: self.delete_permanently(self.get_selected_paths())),
+                          (tr('Folder baru…'), self.new_folder), (tr('File baru…'), self.new_file),
+                          (tr('Segarkan'), self.reload_online)):
             item = Gtk.MenuItem(label=label)
             item.connect("activate", lambda _i, c=cb: c())
             menu.append(item)
@@ -181,7 +182,7 @@ class OnlineMixin:
     # ---- menulis ke draft ----
     def _blocked(self, *paths):
         if any(is_online(p) for p in paths):
-            self._error("Aksi ini belum tersedia di tampilan online. Pakai Unduh atau Simpan offline.")
+            self._error(tr('Aksi ini belum tersedia di tampilan online. Pakai Unduh atau Simpan offline.'))
             return True
         return False
 
@@ -189,7 +190,7 @@ class OnlineMixin:
         if not any(is_online(p) for p in paths):
             return super().delete_permanently(paths)
         names = "\n".join(p.name for p in paths[:8])
-        if not self._confirm("Hapus (draft)", f"Tandai untuk dihapus?\n{names}"):
+        if not self._confirm(tr('Hapus (draft)'), tr('Tandai untuk dihapus?\n{}').format(names)):
             return
         for path in paths:
             try:
@@ -205,7 +206,7 @@ class OnlineMixin:
 
 
     def choose_folder_upload(self):
-        chooser = Gtk.FileChooserNative(title="Unggah folder", transient_for=self,
+        chooser = Gtk.FileChooserNative(title=tr('Unggah folder'), transient_for=self,
                                         action=Gtk.FileChooserAction.SELECT_FOLDER)
         chooser.set_select_multiple(True)
         folders = chooser.get_filenames() if chooser.run() == Gtk.ResponseType.ACCEPT else []
@@ -214,7 +215,7 @@ class OnlineMixin:
             self.upload([Path(f) for f in folders])
 
     def choose_upload(self):
-        chooser = Gtk.FileChooserNative(title="Unggah file", transient_for=self)
+        chooser = Gtk.FileChooserNative(title=tr('Unggah file'), transient_for=self)
         chooser.set_select_multiple(True)
         files = chooser.get_filenames() if chooser.run() == Gtk.ResponseType.ACCEPT else []
         chooser.destroy()
@@ -245,19 +246,19 @@ class OnlineMixin:
         repo = self._online_repo()
         pending = self.online.drafts.pending(repo)
         if not pending:
-            return self._error("Tidak ada draft di repo ini.")
+            return self._error(tr('Tidak ada draft di repo ini.'))
         dialog = Gtk.Dialog(title=f"Draft {repo}", transient_for=self, modal=True)
         dialog.set_default_size(520, 360)
-        dialog.add_button("Buang yang dipilih", 1)
-        dialog.add_button("Kirim…", 2)
-        dialog.add_button("Tutup", Gtk.ResponseType.CLOSE)
+        dialog.add_button(tr('Buang yang dipilih'), 1)
+        dialog.add_button(tr('Kirim…'), 2)
+        dialog.add_button(tr('Tutup'), Gtk.ResponseType.CLOSE)
         store = Gtk.ListStore(str, str)
         for path, item in sorted(pending.items()):
-            kind = "Hapus" if item["sha"] is None else "Baru" if item["base"] is None else "Ubah"
+            kind = tr('Hapus') if item["sha"] is None else tr('Baru') if item["base"] is None else tr('Ubah')
             store.append([kind, path])
         view = Gtk.TreeView(model=store)
         view.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
-        for index, title in enumerate(("Aksi", "File")):
+        for index, title in enumerate((tr('Aksi'), "File")):
             view.append_column(Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=index))
         scroll = Gtk.ScrolledWindow()
         scroll.add(view)
@@ -268,7 +269,7 @@ class OnlineMixin:
         chosen = [model[r][1] for r in rows]
         dialog.destroy()
         if answer == 1 and chosen and (self._busy or self._task or self._transfer):
-            self._error("Tunggu proses yang sedang berjalan sebelum membuang draft.")
+            self._error(tr('Tunggu proses yang sedang berjalan sebelum membuang draft.'))
         elif answer == 1 and chosen and self._resolve_unsaved():
             self.online.drafts.discard(repo, chosen)
             self._reset_editor()
@@ -291,12 +292,12 @@ class OnlineMixin:
             return
         count = len(self.online.drafts.pending(repo))
         if not count:
-            return self._error("Tidak ada draft di repo ini.")
-        message = self._ask("Kirim draft", f"{count} perubahan ke {repo}.\nPesan commit:", "Perbarui lewat RAAM")
+            return self._error(tr('Tidak ada draft di repo ini.'))
+        message = self._ask(tr('Kirim draft'), tr('{} perubahan ke {}.\nPesan commit:').format(count, repo), tr('Perbarui lewat RAAM'))
         if not message:
             return
         self.online.sending = True
-        self.online_label.set_text("Mengirim…")
+        self.online_label.set_text(tr('Mengirim…'))
 
         def finish():
             self.online.sending = False
@@ -307,7 +308,7 @@ class OnlineMixin:
             self._reset_editor()
             self.browse_online(repo)
 
-        self.run_transfer("Mengirim ke GitHub", lambda: self.online.send(repo, message), done, finish,
+        self.run_transfer(tr('Mengirim ke GitHub'), lambda: self.online.send(repo, message), done, finish,
                           cancellable=False)
 
     def save_editor_file(self):
@@ -319,7 +320,7 @@ class OnlineMixin:
         if is_online(self.current_path):
             if self.clipboard and self.clipboard_mode == "copy":
                 return self.upload(list(self.clipboard))
-            return self._error("Ke GitHub hanya bisa menyalin, bukan memindahkan.")
+            return self._error(tr('Ke GitHub hanya bisa menyalin, bukan memindahkan.'))
         super().paste_clipboard()
 
     def set_clipboard(self, paths, mode):
@@ -346,7 +347,7 @@ class OnlineMixin:
     def _load_into_editor(self, path, size_bytes):
         super()._load_into_editor(path, size_bytes)
         remote = self._is_repo_file(path) and self.editor_file == path
-        self.btn_save_edit.set_label("Simpan ke…" if remote else "Simpan")
+        self.btn_save_edit.set_label(tr('Simpan ke…') if remote else tr('Simpan'))
         if remote:
             self.btn_save_edit.set_sensitive(True)
 
@@ -354,11 +355,11 @@ class OnlineMixin:
         path = self.editor_file
         if not self._is_repo_file(path):
             return self.save_editor_file()
-        dialog = Gtk.Dialog(title=f"Simpan {path.name}", transient_for=self, modal=True)
-        for label, code in (("Batal", Gtk.ResponseType.CANCEL), ("Unduh ke perangkat", 1),
-                            ("Perbarui Drive" if is_drive(path) else "Perbarui GitHub", 2), ("Keduanya", 3)):
+        dialog = Gtk.Dialog(title=tr('Simpan {}').format(path.name), transient_for=self, modal=True)
+        for label, code in ((tr('Batal'), Gtk.ResponseType.CANCEL), (tr('Unduh ke perangkat'), 1),
+                            (tr('Perbarui Drive') if is_drive(path) else tr('Perbarui GitHub'), 2), (tr('Keduanya'), 3)):
             dialog.add_button(label, code)
-        dialog.get_content_area().add(Gtk.Label(label="Simpan ke mana?", margin=18))
+        dialog.get_content_area().add(Gtk.Label(label=tr('Simpan ke mana?'), margin=18))
         dialog.show_all()
         answer = dialog.run()
         dialog.destroy()
@@ -380,7 +381,7 @@ class OnlineMixin:
                     fh.write(self.storage.read(str(path))[0])
             except OSError as exc:
                 return self._error(str(exc))
-            self.status_label.set_text(f"Salinan tersimpan di {target}")
+            self.status_label.set_text(tr('Salinan tersimpan di {}').format(target))
         if answer in (2, 3):
             self._push_file(path)
 
@@ -388,14 +389,13 @@ class OnlineMixin:
         repo, sub = self.online.split(str(path))
         pending = self.online.drafts.pending(repo)
         if sub not in pending:
-            return self._error("File ini sama dengan yang di GitHub; tidak ada yang dikirim.")
+            return self._error(tr('File ini sama dengan yang di GitHub; tidak ada yang dikirim.'))
         if not self._github() or self._busy or self._task:
             return
         renamed = pending[sub]["base"] is None and any(i["sha"] is None for i in pending.values())
-        if renamed and not self._confirm("Hanya file ini", "Ada draft hapus yang belum dikirim. Jika file ini "
-                                         "hasil ganti nama, pakai Kirim draft. Tetap kirim file ini saja?"):
+        if renamed and not self._confirm(tr('Hanya file ini'), tr('Ada draft hapus yang belum dikirim. Jika file ini hasil ganti nama, pakai Kirim draft. Tetap kirim file ini saja?')):
             return
-        message = self._ask("Perbarui GitHub", "Pesan commit:", f"Perbarui {path.name}")
+        message = self._ask(tr('Perbarui GitHub'), tr('Pesan commit:'), tr('Perbarui {}').format(path.name))
         if not message:
             return
         self.online.sending = True
@@ -408,4 +408,4 @@ class OnlineMixin:
             self.online.sending = False
             self.refresh()
 
-        self.run_transfer("Memperbarui GitHub", job, finish, finish, cancellable=False)
+        self.run_transfer(tr('Memperbarui GitHub'), job, finish, finish, cancellable=False)

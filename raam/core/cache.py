@@ -1,4 +1,5 @@
 """Cache file online: privat, hanya baca, dan dibatasi ukurannya."""
+from ..i18n import tr
 import os
 import shutil
 import tempfile
@@ -14,7 +15,7 @@ class Cache:
 
     def path(self, key, name):
         if name in ("", ".", "..") or "/" in name or not key.isalnum():
-            raise OSError(f"Nama file tidak aman: {name!r}")
+            raise OSError(tr('Nama file tidak aman: {!r}').format(name))
         return self.root / key / name
 
     def get(self, key, name):

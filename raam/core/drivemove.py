@@ -1,4 +1,5 @@
 """Pindah antar folder di dalam Drive (langsung di server, tanpa unduh-unggah)."""
+from ..i18n import tr
 from . import progress
 
 
@@ -14,12 +15,12 @@ def move(drive, sources, folder):
             item = drive._resolve(built)
             siblings = drive.server[item["parent"]]
             if sum(i["Name"] == item["real"] for i in siblings) != 1 or "\t" in item["id"]:
-                raise OSError(f"{name}: nama kembar atau pintasan; rapikan di Drive dulu.")
+                raise OSError(tr('{}: nama kembar atau pintasan; rapikan di Drive dulu.').format(name))
             parts.append(item["real"])
         return "/".join(parts), item
 
     if drive.pending:
-        raise OSError("Kirim atau buang draft Drive dulu sebelum memindahkan.")
+        raise OSError(tr('Kirim atau buang draft Drive dulu sebelum memindahkan.'))
     drive.server.clear()
     drive.load_list(folder)
     target, _ = real_path(folder)
@@ -27,11 +28,11 @@ def move(drive, sources, folder):
     plan = []
     for source in map(str, sources):
         if str(folder) == source or str(folder).startswith(source + "/"):
-            raise OSError("Folder tidak bisa dipindahkan ke dalam dirinya sendiri.")
+            raise OSError(tr('Folder tidak bisa dipindahkan ke dalam dirinya sendiri.'))
         path, item = real_path(source)
         name = item["real"]
         if name in taken:
-            raise OSError(f"{name} sudah ada di folder tujuan.")
+            raise OSError(tr('{} sudah ada di folder tujuan.').format(name))
         taken.add(name)
         plan.append((path, f"{target}/{name}" if target else name, name))
     try:

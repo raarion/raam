@@ -1,5 +1,6 @@
 """Progres dan pembatalan transfer. Terikat ke thread yang menjalankan transfer,
 sehingga pratinjau kecil di latar tidak ikut dibatalkan."""
+from ..i18n import tr
 import threading
 from contextlib import contextmanager
 
@@ -8,7 +9,7 @@ _local = threading.local()
 
 class Cancelled(OSError):
     def __init__(self):
-        super().__init__("Dibatalkan.")
+        super().__init__(tr('Dibatalkan.'))
 
 
 class Progress:

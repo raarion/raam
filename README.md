@@ -34,7 +34,7 @@ Also:
 - **Plugins.** Turn features off or add your own from one Python file.
 - **No RAAM account, no server of ours, no analytics.**
 
-> The app’s interface is currently in **Indonesian**.
+> The interface is available in **English** and **Indonesian**. It follows your system language; change it under **View**.
 
 | GitHub online | File manager |
 |---|---|

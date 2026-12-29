@@ -2,6 +2,7 @@
 
 Jendela melayang di tengah, muncul jika proses lebih dari 0,6 detik; bisa disembunyikan menjadi
 bilah bawah. Aksi apa pun cukup memanggil activity_start(state) dan activity_end(state)."""
+from ..i18n import tr
 import time
 
 from gi.repository import GLib, Gtk
@@ -23,9 +24,9 @@ class ProgressWindow(Gtk.Window):
         self.detail = Gtk.Label(xalign=0.5, ellipsize=2, max_width_chars=48, width_chars=48)
         self.bar = Gtk.ProgressBar()
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
-        hide = Gtk.Button(label="Sembunyikan")
+        hide = Gtk.Button(label=tr('Sembunyikan'))
         hide.connect("clicked", lambda *_: on_hide())
-        self.cancel = Gtk.Button(label="Batal")
+        self.cancel = Gtk.Button(label=tr('Batal'))
         self.cancel.connect("clicked", lambda *_: on_cancel())
         buttons.add(hide)
         buttons.add(self.cancel)
@@ -39,7 +40,7 @@ class ProgressWindow(Gtk.Window):
         stopping = state.cancel.is_set()
         self.set_title(state.label)
         self.name.set_text(state.label)
-        self.detail.set_text("Membatalkan…" if stopping else state.detail)
+        self.detail.set_text(tr('Membatalkan…') if stopping else state.detail)
         self.cancel.set_visible(cancellable)
         self.cancel.set_sensitive(not stopping)
         if state.fraction is None:  # lamanya tidak diketahui
@@ -57,9 +58,9 @@ class TransferMixin:
         self.progress_window = ProgressWindow(self, self.hide_progress, self.cancel_transfer)
         self.transferbar = Gtk.Box(spacing=8, margin=8, no_show_all=True)
         self.transfer_progress = Gtk.ProgressBar(show_text=True, ellipsize=3, valign=Gtk.Align.CENTER)
-        detail = Gtk.Button(label="Tampilkan")
+        detail = Gtk.Button(label=tr('Tampilkan'))
         detail.connect("clicked", lambda *_: self.show_progress())
-        self.transfer_cancel = Gtk.Button(label="Batal")
+        self.transfer_cancel = Gtk.Button(label=tr('Batal'))
         self.transfer_cancel.connect("clicked", lambda *_: self.cancel_transfer())
         self.transferbar.pack_start(self.transfer_progress, True, True, 0)
         self.transferbar.pack_start(detail, False, False, 0)
@@ -114,7 +115,7 @@ class TransferMixin:
     def run_transfer(self, label, job, done, fail=None, cancellable=True):
         """Seperti background(), dengan jendela progres. Satu per satu."""
         if self._transfer or self._task:
-            self._error("Tunggu proses yang sedang berjalan, atau tekan Batal.")
+            self._error(tr('Tunggu proses yang sedang berjalan, atau tekan Batal.'))
             return False
         state = self._transfer = progress.Progress(label)
 

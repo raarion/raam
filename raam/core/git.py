@@ -1,4 +1,5 @@
 """Operasi git untuk ruang kerja. Token dikirim lewat environment, tidak ditulis ke disk."""
+from ..i18n import tr
 import base64
 import os
 import shutil
@@ -23,11 +24,11 @@ def run(folder, *args, token=None, check=True):
         res = subprocess.run(["git", "-C", str(folder), *args], env=env, capture_output=True,
                              text=True, errors="replace", timeout=900)
     except FileNotFoundError as exc:
-        raise GitError("git belum terpasang. Jalankan: sudo apt install git") from exc
+        raise GitError(tr('git belum terpasang. Jalankan: sudo apt install git')) from exc
     except subprocess.TimeoutExpired as exc:
-        raise GitError("git terlalu lama, dihentikan.") from exc
+        raise GitError(tr('git terlalu lama, dihentikan.')) from exc
     if check and res.returncode:
-        raise GitError(res.stderr.strip() or res.stdout.strip() or f"git {args[0]} gagal")
+        raise GitError(res.stderr.strip() or res.stdout.strip() or tr('git {} gagal').format(args[0]))
     return res.stdout if check else res
 
 
@@ -47,7 +48,7 @@ def clone(url, dest, token=None):
     if (dest / ".git").is_dir():
         return dest
     if dest.exists():
-        raise GitError(f"{dest} sudah ada tetapi bukan repo git.")
+        raise GitError(tr('{} sudah ada tetapi bukan repo git.').format(dest))
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = tempfile.mkdtemp(dir=dest.parent, prefix=".unduh-")
     try:
@@ -80,7 +81,7 @@ def switch(repo, name, create=False, token=None):
 def diff(repo):
     status = "\n".join(changes(repo))
     detail = run(repo, "diff", "HEAD", check=False).stdout
-    return f"{status or 'Tidak ada perubahan.'}\n\n{detail}"
+    return f"{status or tr('Tidak ada perubahan.')}\n\n{detail}"
 
 
 def _has_upstream(repo, name):
@@ -99,7 +100,7 @@ def sync(repo, message, user, token=None):
     """Commit semua perubahan, gabungkan dengan server, lalu push."""
     name = branch(repo)
     if not name:
-        raise GitError("Repo tidak sedang berada di branch.")
+        raise GitError(tr('Repo tidak sedang berada di branch.'))
     identity = []
     if not run(repo, "config", "user.email", check=False).stdout.strip():
         identity = ["-c", f"user.name={user}", "-c", f"user.email={user}@users.noreply.github.com"]
@@ -111,6 +112,5 @@ def sync(repo, message, user, token=None):
         res = run(repo, *identity, "rebase", f"origin/{name}", token=token, check=False)
         if res.returncode:
             run(repo, "rebase", "--abort", check=False)
-            raise GitError("Bentrok dengan perubahan di server. Commit-mu aman di komputer ini. "
-                           "Buat branch baru (menu Git), lalu Sinkronkan untuk mengirimnya ke sana.")
+            raise GitError(tr('Bentrok dengan perubahan di server. Commit-mu aman di komputer ini. Buat branch baru (menu Git), lalu Sinkronkan untuk mengirimnya ke sana.'))
     run(repo, "push", "-u", "origin", name, token=token)

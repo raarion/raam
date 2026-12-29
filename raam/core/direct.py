@@ -1,4 +1,5 @@
 """Kirim langsung ke Drive tanpa draft, supaya file besar tidak disalin dua kali."""
+from ..i18n import tr
 import os
 
 from . import progress
@@ -19,12 +20,12 @@ def send_direct(job, api, parent_id):
             api.mkdir(parent, name)
             made = [i for i in api.list(parent) if i["Name"] == name and i["IsDir"]]
             if len(made) != 1:
-                raise OSError(f"Folder {name} tidak bisa dikenali setelah dibuat.")
+                raise OSError(tr('Folder {} tidak bisa dikenali setelah dibuat.').format(name))
             folders[item.rel], listings[made[0]["ID"]] = made[0]["ID"], set()
         else:
             api.upload(item.staged, parent, name)
             made = [i for i in api.list(parent) if i["Name"] == name and not i["IsDir"]]
             if len(made) != 1 or made[0].get("Size") != os.path.getsize(item.staged):
-                raise OSError(f"{name}: hasil unggahan tidak bisa diverifikasi.")
+                raise OSError(tr('{}: hasil unggahan tidak bisa diverifikasi.').format(name))
             sent += 1
     return sent

@@ -2,6 +2,7 @@
 
 Tiga tahap: plan() dan stage() memakai jaringan (thread latar); write_online() hanya menulis draft
 (thread GTK); write_local() boleh di thread latar."""
+from ..i18n import tr
 import os
 import shutil
 from dataclasses import dataclass, field
@@ -24,7 +25,7 @@ def limit_for(dest):
 def check_space(folder, needed):
     free = shutil.disk_usage(folder).free
     if needed + SPARE_BYTES > free:
-        raise OSError(f"Ruang disk tidak cukup: perlu {needed >> 20} MB, tersisa {free >> 20} MB.")
+        raise OSError(tr('Ruang disk tidak cukup: perlu {} MB, tersisa {} MB.').format(needed >> 20, free >> 20))
 
 
 @dataclass
@@ -58,7 +59,7 @@ def plan(storage, online, sources, dest):
 
     def walk(path, rel):
         if len(result.items) >= MAX_FILES:
-            raise OSError(f"Terlalu banyak item (lebih dari {MAX_FILES}).")
+            raise OSError(tr('Terlalu banyak item (lebih dari {}).').format(MAX_FILES))
         name = rel[-1]
         progress.step(name)
         if is_online(path):
@@ -66,16 +67,16 @@ def plan(storage, online, sources, dest):
             entry = provider.stat(path)
         else:
             if os.path.islink(path) or not (os.path.isdir(path) or os.path.isfile(path)):
-                result.skipped.append(f"{name} (symlink/file khusus)")
+                result.skipped.append(tr('{} (symlink/file khusus)').format(name))
                 return
             entry = storage.stat(path)
         if name == ".git":
-            result.skipped.append(".git (data internal git)")
+            result.skipped.append(tr('.git (data internal git)'))
             return
         if not entry.is_dir:
             limit = limit_for(dest)
             if limit and entry.size > limit:
-                result.skipped.append(f"{name} (lebih dari {limit >> 20} MB)")
+                result.skipped.append(tr('{} (lebih dari {} MB)').format(name, limit >> 20))
             else:
                 result.items.append(Item(rel, path, False, entry.size))
             return
@@ -87,7 +88,7 @@ def plan(storage, online, sources, dest):
 
     for source in map(str, sources):
         if dest == source or dest.startswith(source.rstrip("/") + "/"):
-            raise OSError("Folder tidak bisa disalin ke dalam dirinya sendiri.")
+            raise OSError(tr('Folder tidak bisa disalin ke dalam dirinya sendiri.'))
         if is_online(source):  # pastikan daftar induknya sudah dimuat
             online(source).load_list(source.rsplit("/", 1)[0])
         walk(source, (Path(source).name,))
@@ -162,7 +163,7 @@ def write_online(job, provider, dest, needs_dirs):
             if not item.is_dir:
                 limit = limit_for(dest)
                 if os.path.getsize(item.staged) > limit:
-                    raise OSError(f"lebih dari {limit >> 20} MB")
+                    raise OSError(tr('lebih dari {} MB').format(limit >> 20))
                 provider.add_file(target, item.staged)
             elif needs_dirs or item.rel not in parents:
                 provider.mkdir(target)

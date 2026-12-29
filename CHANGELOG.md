@@ -2,6 +2,13 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.12.3] - 2026-12-29
+### Ditambahkan
+- Antarmuka bahasa Inggris. Mengikuti bahasa sistem; bisa diganti di menu Tampilan.
+
+### Diubah
+- Teks menu klik kanan yang tadinya berbahasa Inggris kini mengikuti bahasa yang dipilih.
+
 ## [0.12.2] - 2026-12-29
 ### Diubah
 - Nama pengguna dibaca dari akun sesi login; sapaan dashboard menjadi "Boss <nama>".

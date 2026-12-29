@@ -1,4 +1,5 @@
 """Pemuat plugin. Plugin = satu file .py berisi dict PLUGIN dan fungsi register(api)."""
+from ..i18n import tr
 import ast
 import importlib.util
 import json
@@ -27,10 +28,10 @@ def read_info(path, builtin=False):
         if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "PLUGIN" for t in node.targets):
             meta = ast.literal_eval(node.value)
             if not re.fullmatch(r"[a-z0-9_-]+", meta["id"]):
-                raise ValueError("id plugin hanya boleh huruf kecil, angka, - dan _")
-            return Info(meta["id"], meta["name"], meta.get("description", ""), path,
+                raise ValueError(tr('id plugin hanya boleh huruf kecil, angka, - dan _'))
+            return Info(meta["id"], tr(meta["name"]), tr(meta.get("description", "")), path,
                         builtin, builtin and meta.get("required", False))
-    raise ValueError("bukan plugin RAAM: dict PLUGIN tidak ditemukan")
+    raise ValueError(tr('bukan plugin RAAM: dict PLUGIN tidak ditemukan'))
 
 
 class _Api:
@@ -109,7 +110,7 @@ class PluginManager:
     def install(self, source):
         info = read_info(Path(source))
         if any(p.id == info.id for p in self.discover()):
-            raise ValueError(f"plugin '{info.id}' sudah ada")
+            raise ValueError(tr("plugin '{}' sudah ada").format(info.id))
         self.user_dir.mkdir(parents=True, exist_ok=True)
         info.path = Path(shutil.copy(source, self.user_dir / f"{info.id}.py"))
         self.set_enabled(info, True)
@@ -117,6 +118,6 @@ class PluginManager:
 
     def remove(self, info):
         if info.builtin:
-            raise ValueError("plugin bawaan tidak bisa dihapus")
+            raise ValueError(tr('plugin bawaan tidak bisa dihapus'))
         self.set_enabled(info, False)
         info.path.unlink(missing_ok=True)
