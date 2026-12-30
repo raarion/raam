@@ -184,6 +184,15 @@ def index(lang):
     <h2>{t(T("Install it", "Pasang"))}</h2>
     <div class="cmd"><code id="cmd">{INSTALL}</code><button type="button" id="copy" data-done="{t(T("Copied", "Tersalin"))}">{t(T("Copy", "Salin"))}</button></div>
     <p>{t(T("The installer asks before adding system packages. You can", "Installer bertanya dulu sebelum memasang paket sistem. Kamu bisa"))} <a href="{REPO}/blob/main/install-raam.sh">{t(T("read it first", "membacanya dulu"))}</a>. {t(T("For Drive you also need rclone.", "Untuk Drive kamu juga butuh rclone."))}</p>
+    <h3 id="terminal">{t(T("Optional: a terminal panel", "Opsional: panel terminal"))}</h3>
+    <p>{t(T("A plugin that puts a real terminal at the bottom of the window. It follows the local folder you open.", "Plugin yang menaruh terminal sungguhan di bawah jendela. Terminalnya mengikuti folder lokal yang kamu buka."))}</p>
+    <ol>
+      <li><code>sudo apt install gir1.2-vte-2.91</code></li>
+      <li><a href="https://raw.githubusercontent.com/raarion/raam/main/contrib/terminal_panel.py" download>{t(T("Download terminal_panel.py", "Unduh terminal_panel.py"))}</a></li>
+      <li>{t(T("In RAAM: Tools → Manage plugins → Install from file.", "Di RAAM: Alat → Kelola plugin → Pasang dari file."))}</li>
+      <li>{t(T("Reopen RAAM and press Ctrl+Shift+F12.", "Buka ulang RAAM, lalu tekan Ctrl+Shift+F12."))}</li>
+    </ol>
+    <p>{t(T("A plugin runs with your account’s permissions. Install only files you trust.", "Plugin berjalan dengan hak akunmu. Pasang hanya file yang kamu percaya."))} <a href="{REPO}/blob/main/docs/PLUGIN-TERMINAL.md">{t(T("Full guide", "Panduan lengkap"))}</a></p>
   </div>
 </section>
 

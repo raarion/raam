@@ -85,6 +85,15 @@
     <h2>Install it</h2>
     <div class="cmd"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/raarion/raam/main/install-raam.sh | bash</code><button type="button" id="copy" data-done="Copied">Copy</button></div>
     <p>The installer asks before adding system packages. You can <a href="https://github.com/raarion/raam/blob/main/install-raam.sh">read it first</a>. For Drive you also need rclone.</p>
+    <h3 id="terminal">Optional: a terminal panel</h3>
+    <p>A plugin that puts a real terminal at the bottom of the window. It follows the local folder you open.</p>
+    <ol>
+      <li><code>sudo apt install gir1.2-vte-2.91</code></li>
+      <li><a href="https://raw.githubusercontent.com/raarion/raam/main/contrib/terminal_panel.py" download>Download terminal_panel.py</a></li>
+      <li>In RAAM: Tools → Manage plugins → Install from file.</li>
+      <li>Reopen RAAM and press Ctrl+Shift+F12.</li>
+    </ol>
+    <p>A plugin runs with your account’s permissions. Install only files you trust. <a href="https://github.com/raarion/raam/blob/main/docs/PLUGIN-TERMINAL.md">Full guide</a></p>
   </div>
 </section>
 
