@@ -101,7 +101,7 @@ class GitMixin:
             if query in full.lower():
                 local = (git.WORKSPACE / full / ".git").is_dir()
                 self.repo_store.append(["raam-github-symbolic", full, human_size(self._sizes[full]) + (tr('  •  tersimpan offline') if local else "")
-                                        + (tr('  •  ada draft') if full in self.online.drafts.changes else "")])
+                                        + (tr('  •  ada draft') if any(k.partition("@")[0] == full for k in self.online.drafts.changes) else "")])
 
     def open_repo(self, full):
         github = self._github()

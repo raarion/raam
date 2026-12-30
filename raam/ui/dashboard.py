@@ -12,7 +12,7 @@ from .. import __version__
 from ..core import secrets
 from ..core.config import HOME
 from ..core.files import human_size, valid_name
-from ..core.online import is_drive, is_online
+from ..core.online import describe, is_drive, is_online
 from ..core.recent import Recent
 
 
@@ -226,7 +226,7 @@ class DashboardMixin:
         self._heading(inner, tr('Pusat draft'), tr('Perubahan yang belum dikirim. Tinjau dulu, baru kirim.'))
         for repo, items in sorted(self.online.drafts.changes.items()):
             names = ", ".join(path.rsplit("/", 1)[-1] for path in sorted(items))
-            inner.add(self._list_row("github", repo, tr('{} perubahan: {}').format(len(items), names),
+            inner.add(self._list_row("github", describe(repo), tr('{} perubahan: {}').format(len(items), names),
                                      lambda r=repo: self.browse_online(r, self.review_drafts), "Draft"))
         if self.drive.pending:
             names = ", ".join(self.drive.describe(i)[1] for i in list(self.drive.pending))

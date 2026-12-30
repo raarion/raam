@@ -422,4 +422,7 @@ EN = {
     'Dilewati: ': 'Skipped: ',
     'ke ': 'to ',
     'Masih ada perintah berjalan di panel. Hentikan?': 'A command is still running in the panel. Stop it?',
+    'Salinan offline dibuka di branch yang sedang aktif. Ganti lewat menu Git.': 'The offline copy opens on its current branch. Switch it from the Git menu.',
+    '{} tidak ditemukan di GitHub. Buang {} draft untuknya? Tidak bisa dikembalikan.': '{} was not found on GitHub. Discard its {} drafts? This cannot be undone.',
+    'Nama branch:': 'Branch name:',
 }

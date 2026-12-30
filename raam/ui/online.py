@@ -11,7 +11,7 @@ from ..core.cache import Cache
 from ..core.usage import load_cache_mb
 from ..core.config import HOME
 from ..core.files import human_size, unique_path
-from ..core.online import ROOT, OnlineGitHub, Router, is_drive, is_online
+from ..core.online import ROOT, OnlineGitHub, Router, describe, is_drive, is_online, with_branch
 
 AUTO_PREVIEW_BYTES = 5 * 1024 * 1024
 
@@ -32,7 +32,8 @@ class OnlineMixin:
             [(tr('Kirim draft'), self.send_drafts), (tr('Tinjau draft'), self.review_drafts),
              (tr('Unggah'), [("File…", self.choose_upload), ("Folder…", self.choose_folder_upload)])],
             [(tr('Unduh'), self.download_selected), (tr('Simpan offline'), self.save_offline),
-             (tr('Segarkan'), self.reload_online), (tr('Daftar repo'), self.show_repos)])
+             (tr('Segarkan'), self.reload_online), ("Branch…", self.choose_branch),
+             (tr('Daftar repo'), self.show_repos)])
         root = self.get_child()
         root.pack_start(self.onlinebar, False, False, 0)
         root.reorder_child(self.onlinebar, 1)
@@ -49,7 +50,7 @@ class OnlineMixin:
                 state = tr('{} draft belum dikirim').format(count) if count else tr('tanpa draft')
                 for name in (tr('Kirim draft'), tr('Tinjau draft')):
                     self.online_buttons[name].set_sensitive(bool(count))
-                self.online_label.set_text(f"{self._online_repo()}  •  online  •  {state}")
+                self.online_label.set_text(f"{describe(self._online_repo())}  •  online  •  {state}")
 
     def refresh(self, *args):
         super().refresh(*args)
@@ -65,10 +66,27 @@ class OnlineMixin:
             if then:
                 then()
 
+        missing = []
+
+        def load():
+            try:
+                self.online.load_list(f"{ROOT}/{full}")
+            except OSError as exc:
+                if getattr(exc, "status", None) == 404:
+                    missing.append(True)
+                raise
+
+        def failed():
+            self.repo_status.set_text(tr('Gagal membuka.'))
+            count = len(self.online.drafts.pending(full))
+            if missing and count and not (self._task or self._transfer) and self._confirm(
+                    tr('Buang'), tr('{} tidak ditemukan di GitHub. Buang {} draft untuknya? Tidak bisa dikembalikan.').format(describe(full), count)):
+                self.online.drafts.discard(full)
+                self.refresh()
+
         self.online.forget(f"{ROOT}/{full}")
-        self.repo_status.set_text(tr('Membuka {}…').format(full))
-        self.background(lambda: self.online.load_list(f"{ROOT}/{full}"), lambda _r: open_it(),
-                        lambda: self.repo_status.set_text(tr('Gagal membuka.')))
+        self.repo_status.set_text(tr('Membuka {}…').format(describe(full)))
+        self.background(load, lambda _r: open_it(), failed)
 
     def navigate(self, target):
         if not is_online(target) or self.online.loaded(target):
@@ -155,7 +173,10 @@ class OnlineMixin:
         self.run_transfer(tr('Mengunduh'), job, lambda _r: self.status_label.set_text(tr('{} file tersimpan di {}').format(len(paths), folder)))
 
     def save_offline(self):
-        self.open_repo(self._online_repo())
+        key = self._online_repo()
+        if "@" in key:  # salinan offline satu folder per repo: jangan ganti branch diam-diam
+            self._error(tr('Salinan offline dibuka di branch yang sedang aktif. Ganti lewat menu Git.'))
+        self.open_repo(key.partition("@")[0])
 
     def _on_file_button_press(self, view, event):
         if event.button != 3 or not is_online(self.current_path):
@@ -247,7 +268,7 @@ class OnlineMixin:
         pending = self.online.drafts.pending(repo)
         if not pending:
             return self._error(tr('Tidak ada draft di repo ini.'))
-        dialog = Gtk.Dialog(title=f"Draft {repo}", transient_for=self, modal=True)
+        dialog = Gtk.Dialog(title=f"Draft {describe(repo)}", transient_for=self, modal=True)
         dialog.set_default_size(520, 360)
         dialog.add_button(tr('Buang yang dipilih'), 1)
         dialog.add_button(tr('Kirim…'), 2)
@@ -279,6 +300,43 @@ class OnlineMixin:
         elif answer == 2:
             self.send_drafts()
 
+    def choose_branch(self):
+        key = self._online_repo()
+        if not self._github() or self._busy or self._task or self._transfer or not self._resolve_unsaved():
+            return
+        found = []
+        self.background(lambda: found.append(self.online.api.branches(key)),
+                        lambda _r: self._branch_dialog(key, *found[0]))
+
+    def _branch_dialog(self, key, default, names):
+        if self._online_repo() != key:  # pengguna sudah pindah
+            return
+        dialog = Gtk.Dialog(title=f"Branch {key.partition('@')[0]}", transient_for=self, modal=True)
+        for label, code in ((tr('Batal'), Gtk.ResponseType.CANCEL), (tr('Branch baru'), 1), (tr('Buka'), 2)):
+            dialog.add_button(label, code)
+        combo = Gtk.ComboBoxText(margin=18)
+        for name in names:
+            combo.append(name, f"{name}  ★" if name == default else name)
+        combo.set_active_id(self.online.api.branch_of(key) or default)
+        dialog.get_content_area().add(combo)
+        dialog.show_all()
+        answer = dialog.run()
+        chosen = combo.get_active_id()
+        dialog.destroy()
+        if answer == 2 and chosen:
+            self._reset_editor()
+            self.browse_online(with_branch(key, None if chosen == default else chosen))
+        elif answer == 1:
+            name = (self._ask(tr('Branch baru'), tr('Nama branch:'), "") or "").strip()
+            if not name:
+                return
+
+            def done(_):
+                self._reset_editor()
+                self.browse_online(with_branch(key, name))
+
+            self.background(lambda: self.online.api.create_branch(key, name), done)
+
     def _reset_editor(self):
         if self.editor_file and is_online(self.editor_file):
             self.editor_file, self.editor_dirty = None, False
@@ -293,7 +351,7 @@ class OnlineMixin:
         count = len(self.online.drafts.pending(repo))
         if not count:
             return self._error(tr('Tidak ada draft di repo ini.'))
-        message = self._ask(tr('Kirim draft'), tr('{} perubahan ke {}.\nPesan commit:').format(count, repo), tr('Perbarui lewat RAAM'))
+        message = self._ask(tr('Kirim draft'), tr('{} perubahan ke {}.\nPesan commit:').format(count, describe(repo)), tr('Perbarui lewat RAAM'))
         if not message:
             return
         self.online.sending = True

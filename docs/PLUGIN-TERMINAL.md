@@ -14,6 +14,7 @@ A plugin runs with your account's permissions. Install only files you trust.
 ## Use
 
 - Ctrl+Shift+F12 opens and closes it. Closing ends the shell; nothing keeps running.
+- An online branch view has no local folder, so the terminal stays where it is.
 - It follows the folder you open. If a command or unfinished input is present, a button appears instead.
 - GitHub: it follows only repositories saved offline. Google Drive has no local folder.
 - Copy and paste: Ctrl+Shift+C and Ctrl+Shift+V.
