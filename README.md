@@ -52,6 +52,8 @@ raam
 
 The installer asks before adding system packages. Run `bash install-raam.sh --help` for options. `--uninstall` keeps unsent drafts. To update, download the installer again and rerun it.
 
+Optional: [add a terminal panel with a plugin](docs/PLUGIN-TERMINAL.md).
+
 Useful packages: `git` (offline copies), `gir1.2-secret-1` (remember your GitHub token), `librsvg2-common` (icons), `rclone` (Google Drive).
 
 ## Connect your storage

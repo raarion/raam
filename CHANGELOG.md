@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.12.4] - 2026-12-30
+### Ditambahkan
+- Plugin bisa menyediakan panel bawah (`api.add_panel`).
+- Plugin contoh `contrib/terminal_panel.py`: terminal interaktif yang mengikuti folder.
+
 ## [0.12.3] - 2026-12-29
 ### Ditambahkan
 - Antarmuka bahasa Inggris. Mengikuti bahasa sistem; bisa diganti di menu Tampilan.

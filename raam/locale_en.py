@@ -421,4 +421,5 @@ EN = {
     'terang': 'light',
     'Dilewati: ': 'Skipped: ',
     'ke ': 'to ',
+    'Masih ada perintah berjalan di panel. Hentikan?': 'A command is still running in the panel. Stop it?',
 }
