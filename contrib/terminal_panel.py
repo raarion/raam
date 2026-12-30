@@ -1,4 +1,4 @@
-"""Terminal interaktif di bawah jendela RAAM (butuh gir1.2-vte-2.91). F4 untuk buka/tutup."""
+"""Terminal interaktif di bawah jendela RAAM (butuh gir1.2-vte-2.91). Ctrl+Shift+F12 untuk buka/tutup."""
 import os
 import shlex
 import signal
@@ -7,7 +7,7 @@ from pathlib import Path
 from gi.repository import Gdk, GLib, Gtk, Pango
 
 PLUGIN = {"id": "terminal_panel", "name": "Terminal Panel",
-          "description": "Terminal di bawah jendela / Bottom terminal (F4)"}
+          "description": "Terminal di bawah jendela / Bottom terminal (Ctrl+Shift+F12)"}
 
 CSS = b"""
 .raam-term { background: #1d1216; border-top: 2px solid #a80f37; }
@@ -61,7 +61,7 @@ class TerminalPanel(Gtk.Box):
         self.jump.connect("clicked", lambda *_: self._cd(force=True))
         head.pack_start(self.jump, False, False, 0)
         close = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
-        close.set_tooltip_text(T("Tutup (F4)", "Close (F4)"))
+        close.set_tooltip_text(T("Tutup (Ctrl+Shift+F12)", "Close (Ctrl+Shift+F12)"))
         close.connect("clicked", lambda *_: window.toggle_panel(window.panel_info))
         head.pack_start(close, False, False, 0)
         self.pack_start(head, False, False, 0)
@@ -162,4 +162,4 @@ class TerminalPanel(Gtk.Box):
 
 
 def register(api):
-    api.add_panel("Terminal", TerminalPanel, "F4")
+    api.add_panel("Terminal", TerminalPanel, "<Control><Shift>F12")

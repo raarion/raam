@@ -5,7 +5,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 ## [0.12.4] - 2026-12-30
 ### Ditambahkan
 - Plugin bisa menyediakan panel bawah (`api.add_panel`).
-- Plugin contoh `contrib/terminal_panel.py`: terminal interaktif yang mengikuti folder.
+- Plugin contoh `contrib/terminal_panel.py`: terminal interaktif yang mengikuti folder (Ctrl+Shift+F12).
+
+### Diperbaiki
+- Dashboard tidak lagi terpotong di kanan pada bahasa Inggris; jumlah kolom mengikuti lebar kartu.
 
 ## [0.12.3] - 2026-12-29
 ### Ditambahkan

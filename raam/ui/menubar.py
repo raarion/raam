@@ -70,7 +70,7 @@ class MenubarMixin:
         item(m, tr('Segarkan'), self.refresh, Gdk.KEY_F5)
 
         for panel in self.plugins.panels:
-            item(m, f"{panel.title} ({panel.accel})", lambda p=panel: self.toggle_panel(p), anywhere=True)
+            item(m, f"{panel.title} ({Gtk.accelerator_get_label(*Gtk.accelerator_parse(panel.accel))})", lambda p=panel: self.toggle_panel(p), anywhere=True)
 
         sep(m)
         for code, name in LANGUAGES.items():
