@@ -5,7 +5,7 @@ from pathlib import Path
 from gi.repository import Gtk
 
 from ..core import identity
-from ..core.online import DRIVE_ROOT, is_drive, is_online
+from ..core.online import describe, DRIVE_ROOT, is_drive, is_online
 from . import brand
 
 
@@ -71,7 +71,7 @@ class BrandbarMixin:
             yield tr('{}  (bookmark)').format(folder), lambda p=Path(folder): (self.show_view("local"), self.navigate(p))
         for repo, items in self.online.drafts.changes.items():
             for name in items:
-                yield f"{name}  (draft {repo})", lambda r=repo: self.browse_online(r, self.review_drafts)
+                yield f"{name}  (draft {describe(repo)})", lambda r=repo: self.browse_online(r, self.review_drafts)
         for ident in list(self.drive.pending):
             yield tr('{}  (draft Drive)').format(self.drive.describe(ident)[1]), self.drive_review
         for repo in self._repos:

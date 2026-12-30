@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.13.0] - 2026-12-30
+### Ditambahkan
+- Pilih dan buat branch di GitHub online (tombol Branch…). Draft terpisah per branch.
+- Draft untuk branch yang sudah dihapus di GitHub bisa dibuang.
+
 ## [0.12.4] - 2026-12-30
 ### Ditambahkan
 - Plugin bisa menyediakan panel bawah (`api.add_panel`).

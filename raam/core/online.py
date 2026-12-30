@@ -3,6 +3,7 @@
 Metode load_* memakai jaringan (panggil dari thread latar). Metode lain hanya membaca yang
 sudah dimuat, sehingga aman dipanggil dari thread GTK."""
 from ..i18n import tr
+from urllib.parse import quote, unquote
 from .drafts import Drafts
 from .storage import Conflict, Entry, StorageProvider
 
@@ -18,6 +19,17 @@ def is_drive(path):
 
 def is_online(path):
     return is_drive(path) or str(path) == ROOT or str(path).startswith(ROOT + "/")
+
+
+def with_branch(key, branch=None):
+    """"pemilik/repo[@...]" menjadi kunci untuk branch itu (None = branch utama)."""
+    base = key.partition("@")[0]
+    return f"{base}@{quote(branch, safe='')}" if branch else base
+
+
+def describe(key):
+    base, _, branch = key.partition("@")
+    return f"{base} (branch {unquote(branch)})" if branch else base
 
 
 class OnlineGitHub(StorageProvider):

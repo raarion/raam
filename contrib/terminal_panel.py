@@ -33,6 +33,8 @@ def target(path):
         inside = text[len(DRIVE_ROOT):].strip("/")
         return None, T("Drive tidak punya folder lokal. Pakai rclone: ", "Drive has no local folder. Use rclone: ") + \
             f"rclone lsf {shlex.quote('gdrive:' + inside)}"
+    if "@" in "/".join(text[len(ROOT):].strip("/").split("/")[:2]):
+        return None, T("Branch online tidak punya folder lokal.", "An online branch has no local folder.")
     local = git.WORKSPACE / text[len(ROOT):].strip("/")
     if local.is_dir() and git.find_repo(local):
         return str(local), T("Salinan offline, bukan tampilan online", "Offline copy, not the online view")

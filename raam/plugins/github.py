@@ -4,7 +4,7 @@ import base64
 import json
 import urllib.error
 import urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from ..core.storage import Conflict, Entry, StorageProvider
 
@@ -71,10 +71,39 @@ class GitHubStorage(StorageProvider):
         parts = path.strip("/").split("/")
         if len(parts) < 2 or any(p in ("", ".", "..") for p in parts):
             raise ValueError(tr('path tidak valid: {!r}').format(path))
-        return f"/repos/{quote(parts[0])}/{quote(parts[1])}", "/".join(parts[2:])
+        name = parts[1].partition("@")[0]  # "repo@branch": branch dibaca oleh branch_of
+        return f"/repos/{quote(parts[0])}/{quote(name)}", "/".join(parts[2:])
+
+    @staticmethod
+    def branch_of(path):
+        """Branch yang diminta di path, atau None untuk branch di path, atau branch utama."""
+        parts = path.strip("/").split("/")
+        return unquote(parts[1].partition("@")[2]) or None if len(parts) > 1 else None
+
+    def branches(self, full):
+        """(branch utama, [semua branch])."""
+        repo, _ = self._split(full)
+        default = self._request("GET", repo)["default_branch"]
+        names, page = [], 1
+        while True:
+            batch = self._request("GET", f"{repo}/branches?per_page=100&page={page}")
+            names += [b["name"] for b in batch]
+            if len(batch) < 100:
+                return default, names
+            page += 1
+
+    def create_branch(self, full, name):
+        """Branch baru dari commit terakhir branch di `full`."""
+        repo, _ = self._split(full)
+        head = self.tree(full)[1]
+        if not head:
+            raise OSError(tr('Repo masih kosong. Gunakan Simpan offline untuk commit pertama.'))
+        self._request("POST", f"{repo}/git/refs", {"ref": f"refs/heads/{name}", "sha": head})
 
     def _contents(self, path):
         repo, sub = self._split(path)
+        if self.branch_of(path):  # Contents API di sini hanya untuk branch utama
+            raise ValueError(tr('path tidak valid: {!r}').format(path))
         return f"{repo}/contents/{quote(sub)}"
 
     def list(self, path):
@@ -113,7 +142,7 @@ class GitHubStorage(StorageProvider):
     def tree(self, full):
         """(branch, head, {path: (sha, ukuran, mode, jenis)}) untuk branch utama."""
         repo, _ = self._split(full)
-        branch = self._request("GET", repo)["default_branch"]
+        branch = self.branch_of(full) or self._request("GET", repo)["default_branch"]
         try:
             head = self._request("GET", f"{repo}/git/ref/heads/{quote(branch)}")["object"]["sha"]
         except GitHubError as exc:
