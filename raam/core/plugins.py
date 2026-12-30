@@ -1,6 +1,7 @@
 """Pemuat plugin. Plugin = satu file .py berisi dict PLUGIN dan fungsi register(api)."""
 from ..i18n import tr
 import ast
+from collections import namedtuple
 import importlib.util
 import json
 import re
@@ -34,12 +35,18 @@ def read_info(path, builtin=False):
     raise ValueError(tr('bukan plugin RAAM: dict PLUGIN tidak ditemukan'))
 
 
+Panel = namedtuple("Panel", "title factory accel")
+
+
 class _Api:
     def __init__(self):
-        self.providers, self.actions = [], []
+        self.providers, self.actions, self.panels = [], [], []
 
     def add_provider(self, provider):
         self.providers.append(provider)
+
+    def add_panel(self, title, factory, accel):
+        self.panels.append(Panel(title, factory, accel))
 
     def add_action(self, label, callback, available=None):
         """callback(window, paths); available(paths) -> bool."""
@@ -51,7 +58,7 @@ class PluginManager:
         self.user_dir = Path(config_dir) / "plugins"
         self.state_file = Path(config_dir) / "plugins.json"
         self.builtin_dir = Path(builtin_dir)
-        self.providers, self.actions, self.errors = {}, [], []
+        self.providers, self.actions, self.panels, self.errors = {}, [], [], []
         try:
             self.state = json.loads(self.state_file.read_text())
         except (OSError, ValueError):
@@ -104,6 +111,7 @@ class PluginManager:
                 module.register(api)
                 self.providers.update({p.id: p for p in api.providers})
                 self.actions.extend(api.actions)
+                self.panels.extend(api.panels)
             except Exception as exc:  # plugin rusak tidak boleh menjatuhkan aplikasi
                 self.errors.append(f"{info.name}: {exc}")
 

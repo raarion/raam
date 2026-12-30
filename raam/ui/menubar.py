@@ -69,6 +69,9 @@ class MenubarMixin:
         item(m, tr('Ganti tema terang/gelap'), self._toggle_theme, anywhere=True)
         item(m, tr('Segarkan'), self.refresh, Gdk.KEY_F5)
 
+        for panel in self.plugins.panels:
+            item(m, f"{panel.title} ({Gtk.accelerator_get_label(*Gtk.accelerator_parse(panel.accel))})", lambda p=panel: self.toggle_panel(p), anywhere=True)
+
         sep(m)
         for code, name in LANGUAGES.items():
             item(m, f"{tr('Bahasa')}: {name}", lambda c=code: self.set_language(c), anywhere=True,

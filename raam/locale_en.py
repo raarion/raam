@@ -185,7 +185,7 @@ EN = {
     'File yang baru kamu buka atau simpan': 'Files you recently opened or saved',
     'Hubungkan GitHub': 'Connect GitHub',
     'Tempel personal access token:': 'Paste a personal access token:',
-    'Repo baru': 'New repository',
+    'Repo baru': 'New repo',
     'Nama repo:': 'Repository name:',
     'Visibilitas': 'Visibility',
     'Jadikan privat?\n(Pilih tidak untuk repo publik.)': 'Make it private?\n(Choose no for a public repository.)',
@@ -421,4 +421,5 @@ EN = {
     'terang': 'light',
     'Dilewati: ': 'Skipped: ',
     'ke ': 'to ',
+    'Masih ada perintah berjalan di panel. Hentikan?': 'A command is still running in the panel. Stop it?',
 }

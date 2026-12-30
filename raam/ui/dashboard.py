@@ -25,6 +25,7 @@ class DashboardMixin:
         self.recent = Recent()
         self._reveal = None
         self._columns = 4
+        self._four_width = 0  # lebar minimum untuk 4 kartu sejajar
         self._repo_asked = False
         self.cards = Gtk.Grid(column_spacing=16, row_spacing=16, column_homogeneous=True,
                               valign=Gtk.Align.START, margin=28, margin_start=40, margin_end=40)
@@ -55,10 +56,22 @@ class DashboardMixin:
         return self.views.get_visible_child_name() == "local"
 
     def _reflow(self, _widget, allocation):
-        columns = 4 if allocation.width >= 1100 else 2
+        # 4 kolom hanya jika kartu terlebar muat empat kali; tergantung bahasa dan isi
+        columns = 4 if allocation.width >= max(1100, self._four_width) else 2
         if columns != self._columns:
             self._columns = columns
             GLib.idle_add(lambda: self._dashboard_changed() or False)
+
+    def _measure(self, cards):
+        for card in cards:
+            card.show_all()
+        widest = max(card.get_preferred_width()[0] for card in cards)
+        self._four_width = 4 * widest + 3 * 16 + 2 * 40
+        width = self.cards.get_allocated_width()
+        if width > 1:
+            scroll = self.views.get_child_by_name("dashboard")
+            width = scroll.get_allocated_width()
+            self._columns = 4 if width >= max(1100, self._four_width) else 2
 
     # ---- potongan kecil ----
     @staticmethod
@@ -284,10 +297,12 @@ class DashboardMixin:
         for child in self.cards.get_children():
             child.destroy()
         self.user_label.set_text(self.display_name())
+        cards = list(self._storage_cards())
+        self._measure(cards)
         columns = self._columns
         self.cards.attach(self._hero(), 0, 0, columns, 1)
         row = 1
-        for number, card in enumerate(self._storage_cards()):
+        for number, card in enumerate(cards):
             self.cards.attach(card, number % columns, row + number // columns, 1, 1)
         row += number // columns + 1
         if columns == 4:

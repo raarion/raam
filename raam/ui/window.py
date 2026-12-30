@@ -24,10 +24,11 @@ from .manage import ManageMixin
 from .drive import DriveMixin
 from .copy import CopyMixin
 from .transfer import TransferMixin
+from .panels import PanelMixin
 from ..core.paths import leftovers
 
 
-class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, Gtk.ApplicationWindow):
+class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, ManageMixin, DriveMixin, OnlineMixin, GitMixin, LayoutMixin, AppearanceMixin, NavigationMixin, PreviewMixin, EditorMixin, ActionsMixin, DialogsMixin, MenubarMixin, PluginDialogMixin, DndMixin, PanelMixin, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="RAAM")
         self.set_default_size(1240, 740)
@@ -50,6 +51,7 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
         self.editor_dirty = False
         self.connect("destroy", self._stop_watching)
 
+        self.connect("key-press-event", self._on_panel_key)  # harus paling awal
         self._apply_css()
         register_icons()
         self.set_icon(logo(128))
@@ -61,6 +63,7 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
         self._build_gitbar()
         self._build_onlinebar()
         self._build_transferbar()
+        self._build_panels()
         # Widget GTK3 tersembunyi secara default; present() saja tidak menampilkannya
         for button in self.get_titlebar().get_children():
             self._icon_fallback(button)
@@ -84,6 +87,8 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
             return True
         if self._task:
             self._error(tr('Proses masih berjalan. Tekan Batal atau tunggu selesai.'))
+            return True
+        if not self.confirm_panel_close():
             return True
         return not self._resolve_unsaved()  # True = batal menutup
 
