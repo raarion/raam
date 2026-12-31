@@ -202,6 +202,10 @@ class CopyMixin:
                     repo = self.online.split(str(dest))[0]
                     created = [self.online.split(i.target)[1] for i in job.files]
                     self.online.send(repo, tr('Pindahkan lewat RAAM'), created)
+                    try:
+                        self.online.load_list(str(dest))  # kiriman membuang daftar repo
+                    except OSError:
+                        pass  # sudah terkirim; refresh akan mencoba memuat lagi
                 if not sources_unchanged(sources, seen):
                     raise OSError(tr('Sumber berubah saat dipindahkan. Salinan sudah ada, sumber dibiarkan.'))
                 for number, source in enumerate(sources):

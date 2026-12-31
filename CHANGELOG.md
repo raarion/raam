@@ -2,6 +2,15 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+## [0.13.1] - 2026-12-31
+### Diperbaiki
+- Draft tidak lagi hilang jika file diedit saat "pindah ke GitHub" sedang mengirim; edit ditolak sampai selesai.
+- Daftar draft yang rusak tidak lagi membuat RAAM gagal dibuka; file dan isinya diamankan di folder `rusak-…`.
+- Memindahkan file ke repo yang sedang dibuka tidak lagi memunculkan "Repo belum dimuat".
+
+### Diubah
+- CI menguji plugin Terminal Panel (VTE) dan me-lint `contrib/`.
+
 ## [0.13.0] - 2026-12-30
 ### Ditambahkan
 - Pilih dan buat branch di GitHub online (tombol Branch…). Draft terpisah per branch.
