@@ -4,6 +4,8 @@ import time
 import unittest
 from pathlib import Path
 
+from tests.gtkapp import app
+
 try:
     from raam.app import Gtk, RaamWindow
 except (ImportError, ValueError):
@@ -13,9 +15,7 @@ except (ImportError, ValueError):
 @unittest.skipUnless(Gtk and os.environ.get("DISPLAY"), "butuh GTK dan layar")
 class AutoRefreshTest(unittest.TestCase):
     def setUp(self):
-        app = Gtk.Application(application_id="org.raarion.raam.autorefresh")
-        app.register()
-        self.w = w = RaamWindow(app)
+        self.w = w = RaamWindow(app())
         self.addCleanup(w.destroy)
         w.present()
         tmp = tempfile.TemporaryDirectory()

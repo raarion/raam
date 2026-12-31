@@ -13,6 +13,7 @@ except (ImportError, ValueError):
 from raam.core.cache import Cache
 from raam.core.drafts import Drafts, blob_sha
 from raam.core.online import OnlineGitHub
+from tests.gtkapp import app
 from tests.test_drafts import R, Server
 
 
@@ -85,9 +86,7 @@ class DamagedDraftsTest(unittest.TestCase):
 @unittest.skipUnless(Gtk and os.environ.get("DISPLAY"), "butuh GTK dan layar")
 class WindowTest(unittest.TestCase):
     def window(self):
-        app = Gtk.Application(application_id="org.raarion.raam.datasafety")
-        app.register()
-        w = RaamWindow(app)
+        w = RaamWindow(app())
         self.addCleanup(w.destroy)
         self.errors = []
         w._error, w._confirm = self.errors.append, lambda *a: True
