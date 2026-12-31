@@ -243,9 +243,13 @@ class OnlineGitHub(StorageProvider):
         changes = self.drafts.pending(repo)
         if paths is not None:
             changes = {p: changes[p] for p in paths if p in changes}
-        self.api.commit(repo, changes, message, read_blob)
-        self.drafts.discard(repo, list(changes))
-        self.repos.pop(repo, None)
+        was, self.sending = self.sending, True  # tolak perubahan selama pengiriman
+        try:
+            self.api.commit(repo, changes, message, read_blob)
+            self.drafts.settle(repo, changes)
+            self.repos.pop(repo, None)
+        finally:
+            self.sending = was
 
 
 class Router(StorageProvider):

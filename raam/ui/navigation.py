@@ -93,14 +93,42 @@ class NavigationMixin:
             self._monitor.cancel()
             self._monitor = None
 
-    def _schedule_refresh(self, *_):
+    def _schedule_refresh(self, _monitor=None, file=None, other=None, _event=None):
+        names = [f.get_basename() for f in (file, other) if f and f.get_path() != str(self.current_path)]
+        if names and not self.show_hidden and all(n.startswith(".") for n in names):
+            return  # file tersembunyi tidak ditampilkan, jadi tidak perlu disegarkan
         if not getattr(self, "_pending", 0):
-            self._pending = GLib.timeout_add(400, self._auto_refresh)
+            self._pending = GLib.timeout_add(1000, self._auto_refresh)
 
     def _auto_refresh(self):
         self._pending = 0
-        self.refresh()
+        if is_online(self.current_path):
+            return False
+        try:
+            rows = self._rows()
+        except OSError:
+            self.refresh()
+            return False
+        self._update_rows(rows)
         return False
+
+    def _update_rows(self, rows):
+        """Ubah hanya baris yang berbeda, supaya posisi gulir dan pilihan tidak hilang."""
+        old = {r[8]: r.iter for r in self.file_store}
+        selected, changed = set(map(str, self.get_selected_paths())), set()
+        for row in rows:
+            it = old.pop(row[8], None)
+            if it is None:
+                self.file_store.append(list(row))
+            elif list(self.file_store[it]) != list(row):
+                self.file_store[it] = list(row)
+                changed.add(row[8])
+        for it in old.values():
+            self.file_store.remove(it)
+        self._show_count(len(rows))
+        self.update_gitbar()
+        if changed & selected and not self.editor_dirty:
+            self._on_selection_changed(self.file_view.get_selection())  # muat ulang pratinjau
 
     def _on_toggle_hidden(self, btn):
         self.show_hidden = btn.get_active()
@@ -159,18 +187,8 @@ class NavigationMixin:
         if self.current_path.parent != self.current_path:
             self.navigate(self.current_path.parent)
 
-    def refresh(self):
-        keep = set(self.get_selected_paths())
-        self._watch_folder()
-        self.file_store.set_sort_column_id(-2, Gtk.SortType.ASCENDING)
-        self.file_store.clear()
-
-        try:
-            entries = self.storage.list(str(self.current_path))
-        except PermissionError:
-            self.status_label.set_text(tr('Akses ditolak: {}').format(self.current_path))
-            return
-
+    def _rows(self):
+        entries = self.storage.list(str(self.current_path))
         query = self.search_entry.get_text().strip().lower()
         rows = []
         for entry in entries:
@@ -186,6 +204,19 @@ class NavigationMixin:
             date_str = datetime.fromtimestamp(entry.mtime).strftime("%Y-%m-%d %H:%M") if entry.mtime else "-"
             type_str = "Folder" if is_dir else (Path(name).suffix.lstrip(".").upper() or "File")
             rows.append((icon, is_dir, name, size_str, size_raw, date_str, float(entry.mtime), type_str, entry.path))
+        return rows
+
+    def refresh(self):
+        keep = set(self.get_selected_paths())
+        self._watch_folder()
+        self.file_store.set_sort_column_id(-2, Gtk.SortType.ASCENDING)
+        self.file_store.clear()
+
+        try:
+            rows = self._rows()
+        except PermissionError:
+            self.status_label.set_text(tr('Akses ditolak: {}').format(self.current_path))
+            return
 
         # Folders first, then sort column
         rev = self.sort_order == Gtk.SortType.DESCENDING
@@ -209,13 +240,17 @@ class NavigationMixin:
         for row in self.file_store:
             if Path(row[8]) in keep:
                 self.file_view.get_selection().select_iter(row.iter)
+        self._show_count(len(rows))
+
+    def _show_count(self, count):
+        query = self.search_entry.get_text().strip()
         self.empty_label.set_text(tr('Tidak ada yang cocok dengan filter') if query else tr('Folder ini masih kosong'))
-        self.empty_label.set_visible(not rows)
+        self.empty_label.set_visible(not count)
         clip_txt = f" | Clip: {self.clipboard_mode} ({len(self.clipboard)})" if self.clipboard else ""
         if not self._task:
-         self.status_label.set_text(
-            tr('{} item  •  {}  •  Hidden: {}{}').format(len(rows), self.current_path, 'ON' if self.show_hidden else 'OFF', clip_txt)
-        )
+            self.status_label.set_text(
+                tr('{} item  •  {}  •  Hidden: {}{}').format(count, self.current_path, 'ON' if self.show_hidden else 'OFF', clip_txt)
+            )
 
     @staticmethod
     def _icon_for(path: Path, is_dir: bool) -> str:

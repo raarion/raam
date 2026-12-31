@@ -78,8 +78,14 @@ class RaamWindow(BrandbarMixin, DashboardMixin, TransferMixin, CopyMixin, Manage
         if old := leftovers():
             listing = "\n".join(map(str, old))
             GLib.idle_add(lambda: self._error(tr('Ada draft versi lama yang belum digabung:\n{}').format(listing)) or False)
+        if damaged := self.damaged_drafts():
+            listing = "\n".join(map(str, damaged))
+            GLib.idle_add(lambda: self._error(tr('Daftar draft rusak. Isinya diamankan, tidak dihapus, di:\n{}').format(listing)) or False)
         if self.plugins.errors:
             GLib.idle_add(lambda: self._error("\n".join(self.plugins.errors)) or False)
+
+    def damaged_drafts(self):
+        return [d.damaged for d in (self.online.drafts, self.drive.drafts) if d.damaged]
 
     def _on_delete_window(self, *_):
         if self._busy:

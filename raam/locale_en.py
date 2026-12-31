@@ -425,4 +425,5 @@ EN = {
     'Salinan offline dibuka di branch yang sedang aktif. Ganti lewat menu Git.': 'The offline copy opens on its current branch. Switch it from the Git menu.',
     '{} tidak ditemukan di GitHub. Buang {} draft untuknya? Tidak bisa dikembalikan.': '{} was not found on GitHub. Discard its {} drafts? This cannot be undone.',
     'Nama branch:': 'Branch name:',
+    'Daftar draft rusak. Isinya diamankan, tidak dihapus, di:\n{}': 'The draft list is damaged. Its contents were set aside, not deleted, in:\n{}',
 }

@@ -53,6 +53,10 @@ class OnlineMixin:
                 self.online_label.set_text(f"{describe(self._online_repo())}  •  online  •  {state}")
 
     def refresh(self, *args):
+        path = str(self.current_path)
+        if is_online(path) and not is_drive(path) and path != ROOT and not self.online.loaded(path):
+            self.update_onlinebar()
+            return self.reload_online()  # daftar dibuang setelah kirim: muat dulu
         super().refresh(*args)
         self.update_onlinebar()
 
