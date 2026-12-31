@@ -7,6 +7,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 - Draft tidak lagi hilang jika file diedit saat "pindah ke GitHub" sedang mengirim; edit ditolak sampai selesai.
 - Daftar draft yang rusak tidak lagi membuat RAAM gagal dibuka; file dan isinya diamankan di folder `rusak-…`.
 - Memindahkan file ke repo yang sedang dibuka tidak lagi memunculkan "Repo belum dimuat".
+- Daftar file tidak lagi dimuat ulang terus-menerus saat ada file yang sedang ditulis; posisi gulir tetap.
 
 ### Diubah
 - CI menguji plugin Terminal Panel (VTE) dan me-lint `contrib/`.
